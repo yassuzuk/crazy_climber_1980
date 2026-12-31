@@ -48,14 +48,19 @@
 
   /* Main App Shell */
   #arcade-shell {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    height: 100%;
     height: 100dvh;
-    height: 100vh; /* Fallback */
-    padding: env(safe-area-inset-top, 4px) env(safe-area-inset-right, 6px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 6px);
+    overflow: hidden;
+    padding: max(4px, env(safe-area-inset-top, 4px)) max(6px, env(safe-area-inset-right, 6px)) max(6px, env(safe-area-inset-bottom, 6px)) max(6px, env(safe-area-inset-left, 6px));
     background: radial-gradient(circle at 50% 35%, #1a1f33 0%, #090a10 85%);
   }
 
@@ -166,9 +171,10 @@
 
   /* Middle Play Area (CRT Screen + Side Controls in Landscape) */
   #stage-area {
-    flex: 1;
+    flex: 1 1 0;
     width: 100%;
     min-height: 0;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -494,8 +500,8 @@
     display: flex;
     align-items: stretch;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 6px 4px;
+    gap: 6px;
+    padding: 6px 6px 5px;
     background: linear-gradient(180deg, #191e30 0%, #0f121e 100%);
     border: 2px solid var(--panel-border);
     border-radius: 14px;
@@ -506,17 +512,19 @@
 
   .hand-cluster {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: stretch;
-    gap: 6px;
-    min-height: 78px;
+    gap: 5px;
+    min-height: 74px;
   }
 
   /* Side-step Arrow Buttons (◀ / ▶) */
   .step-btn {
     appearance: none;
-    width: 44px;
-    min-width: 40px;
+    width: 40px;
+    min-width: 36px;
+    flex-shrink: 0;
     border-radius: 12px;
     border: 2px solid #596999;
     background: linear-gradient(180deg, #323c5c 0%, #1c2238 100%);
@@ -594,30 +602,32 @@
   }
 
   .hand-icon {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
     filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
     pointer-events: none;
   }
 
   .hand-label {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 900;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.5px;
     text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
     pointer-events: none;
+    white-space: nowrap;
   }
 
   .hand-sub {
-    font-size: 9px;
+    font-size: 8px;
     opacity: 0.9;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.2px;
     pointer-events: none;
+    white-space: nowrap;
   }
 
   /* Center Grip Status Indicator between L and R buttons */
   #deck-center {
-    width: 54px;
+    width: 48px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1278,6 +1288,7 @@
     '+': ['00000','00100','01110','00100','00000','00000'],
     '-': ['00000','00000','11111','00000','00000','00000'],
     ':': ['00000','00100','00000','00100','00000','00000'],
+    '/': ['00001','00010','00100','01000','10000','00000'],
     ' ': ['00000','00000','00000','00000','00000','00000']
   };
 
@@ -2936,7 +2947,13 @@
       this.bindControls();
       this.resizeCanvas();
       window.addEventListener('resize', () => this.resizeCanvas());
-      window.addEventListener('orientationchange', () => setTimeout(() => this.resizeCanvas(), 120));
+      window.addEventListener('orientationchange', () => setTimeout(() => this.resizeCanvas(), 150));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => this.resizeCanvas());
+      }
+      // Re-run once after mobile browser toolbars finish settling
+      setTimeout(() => this.resizeCanvas(), 150);
+      setTimeout(() => this.resizeCanvas(), 450);
 
       // Start 60FPS loop
       this.lastTime = performance.now();
@@ -2967,10 +2984,20 @@
     }
 
     resizeCanvas() {
+      // Lock shell height strictly to the actual visible viewport (fixes iOS Chrome/Safari toolbar clipping)
+      const shell = document.getElementById('arcade-shell');
+      const vh = Math.floor((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+      if (shell && vh > 0) {
+        shell.style.height = `${vh}px`;
+      }
+
+      // Temporarily collapse canvas so flex/grid stage-area computes exact remaining space
+      this.canvas.style.width = '0px';
+      this.canvas.style.height = '0px';
+
       const stageArea = document.getElementById('stage-area');
-      const rect = stageArea.getBoundingClientRect();
-      const availW = Math.max(160, rect.width - 12);
-      const availH = Math.max(180, rect.height - 12);
+      const availW = Math.max(120, stageArea.clientWidth - 12);
+      const availH = Math.max(140, stageArea.clientHeight - 12);
 
       // Maintain exact 224:256 (7:8) arcade aspect ratio!
       const aspect = SCREEN_W / SCREEN_H;
