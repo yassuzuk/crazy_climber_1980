@@ -1,0 +1,3699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CRAZY CLIMBER (1980 Arcade Tribute)</title>
+<style>
+  /* ==========================================================================
+     1980s ARCADE CABINET & RESPONSIVE MOBILE LAYOUT STYLES
+     Zero external dependencies — works 100% offline on iPhone, Android, & PC
+     ========================================================================== */
+  :root {
+    --bg-cabinet: #0b0c12;
+    --panel-dark: #151824;
+    --panel-border: #2c334d;
+    --arcade-red: #e62e2d;
+    --arcade-red-dark: #941515;
+    --arcade-blue: #1e6bff;
+    --arcade-blue-dark: #0f3d99;
+    --arcade-yellow: #ffd028;
+    --arcade-green: #22d64b;
+    --text-light: #f0f4ff;
+    --text-dim: #8a95b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-cabinet);
+    color: var(--text-light);
+    font-family: "Courier New", Courier, "Lucida Console", monospace;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  /* Main App Shell */
+  #arcade-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 100dvh;
+    height: 100vh; /* Fallback */
+    padding: env(safe-area-inset-top, 4px) env(safe-area-inset-right, 6px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 6px);
+    background: radial-gradient(circle at 50% 35%, #1a1f33 0%, #090a10 85%);
+  }
+
+  /* Top System Bar (Title Return, Pause, Sound, Balance LED) */
+  #top-bar {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 8px;
+    background: linear-gradient(180deg, #1d2236 0%, #111420 100%);
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+
+  .sys-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sys-btn {
+    appearance: none;
+    background: linear-gradient(180deg, #2d3654 0%, #1b2033 100%);
+    color: #eaf0ff;
+    border: 1.5px solid #4d5b8a;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #0d101a;
+    transition: transform 0.06s, filter 0.1s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .sys-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #0d101a;
+    filter: brightness(1.2);
+  }
+
+  .sys-btn.btn-title-back {
+    background: linear-gradient(180deg, #7a2323 0%, #4a1212 100%);
+    border-color: #c44747;
+    color: #ffe8e8;
+  }
+
+  .sys-btn.btn-active {
+    background: linear-gradient(180deg, #266b3a 0%, #143d20 100%);
+    border-color: #46c46b;
+  }
+
+  /* Balance LED Strip in Top Bar */
+  #balance-widget {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--arcade-yellow);
+    flex: 1;
+    justify-content: center;
+    max-width: 170px;
+  }
+
+  #balance-track {
+    position: relative;
+    width: 76px;
+    height: 10px;
+    background: #080a10;
+    border: 1.5px solid #444f73;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  #balance-center-mark {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.35);
+    transform: translateX(-50%);
+  }
+
+  #balance-dot {
+    position: absolute;
+    top: 1px;
+    left: 50%;
+    width: 10px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--arcade-green);
+    transform: translateX(-50%);
+    transition: background-color 0.1s;
+  }
+
+  /* Middle Play Area (CRT Screen + Side Controls in Landscape) */
+  #stage-area {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0;
+    position: relative;
+  }
+
+  /* CRT Monitor Frame */
+  #crt-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #050508;
+    border: 4px solid #2b3042;
+    border-radius: 14px;
+    box-shadow:
+      inset 0 0 18px rgba(0, 0, 0, 0.9),
+      0 6px 24px rgba(0, 0, 0, 0.75),
+      0 0 0 2px #0f121c;
+    overflow: hidden;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  #game-canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #000;
+  }
+
+  /* Authentic Subtle CRT Scanlines Overlay */
+  #scanlines {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.16) 3px,
+      rgba(0, 0, 0, 0.16) 4px
+    );
+    box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.35);
+    z-index: 5;
+  }
+
+  #scanlines.off {
+    display: none;
+  }
+
+  /* ==========================================================================
+     IN-SCREEN OVERLAYS (TITLE, HOW TO PLAY, PAUSE, GAME OVER)
+     ========================================================================== */
+  .screen-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 8, 18, 0.88);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .screen-overlay.hidden {
+    display: none;
+  }
+
+  /* 1980s Arcade Title Overlay */
+  #title-overlay {
+    background: radial-gradient(circle at 50% 35%, rgba(12, 20, 48, 0.94) 0%, rgba(4, 6, 14, 0.97) 100%);
+    justify-content: space-between;
+    padding: 14px 10px 10px;
+  }
+
+  .title-marquee {
+    width: 100%;
+    padding: 8px 6px;
+    border: 3px solid var(--arcade-yellow);
+    border-radius: 10px;
+    background: linear-gradient(180deg, #1b0a33 0%, #09061a 100%);
+    box-shadow: 0 0 18px rgba(255, 208, 40, 0.35), inset 0 0 12px rgba(230, 46, 45, 0.4);
+  }
+
+  .title-sub-top {
+    font-size: clamp(9px, 2.3vw, 11px);
+    color: #5ce6ff;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    font-weight: bold;
+  }
+
+  .title-logo {
+    margin: 0;
+    font-size: clamp(20px, 6.2vw, 32px);
+    line-height: 1.05;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #ffde33;
+    text-shadow:
+      0 3px 0 #d92626,
+      0 5px 0 #5c0c0c,
+      2px 0 0 #0026a3,
+      -2px 0 0 #0026a3;
+  }
+
+  .title-logo span {
+    display: block;
+    color: #ff4848;
+    text-shadow:
+      0 3px 0 #ffde33,
+      0 5px 0 #7a2800,
+      2px 0 0 #001c78,
+      -2px 0 0 #001c78;
+  }
+
+  .title-hiscore-bar {
+    margin-top: 6px;
+    font-size: clamp(11px, 3vw, 14px);
+    color: #7cff88;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(124, 255, 136, 0.4);
+  }
+
+  .title-demo-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(92, 230, 255, 0.35);
+    color: #bfefff;
+    font-size: clamp(9px, 2.5vw, 11px);
+    letter-spacing: 1px;
+    animation: blinkSlow 1.4s steps(2, start) infinite;
+  }
+
+  @keyframes blinkSlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .title-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 86%;
+    max-width: 240px;
+  }
+
+  .arcade-menu-btn {
+    appearance: none;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: clamp(13px, 3.6vw, 16px);
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    border: 2px solid #fff;
+    transition: transform 0.08s, filter 0.1s;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  .arcade-menu-btn:active {
+    transform: translateY(3px);
+  }
+
+  .btn-start {
+    background: linear-gradient(180deg, #ff5640 0%, #c91818 100%);
+    color: #fff6c2;
+    border-color: #ffd028;
+    box-shadow: 0 4px 0 #700a0a, 0 0 14px rgba(255, 86, 64, 0.45);
+  }
+
+  .btn-howto {
+    background: linear-gradient(180deg, #2d7dff 0%, #1045b5 100%);
+    color: #ffffff;
+    border-color: #7cc0ff;
+    box-shadow: 0 4px 0 #082366;
+  }
+
+  .btn-continue {
+    background: linear-gradient(180deg, #28cc55 0%, #138030 100%);
+    color: #fff;
+    border-color: #9effb8;
+    box-shadow: 0 4px 0 #094518;
+  }
+
+  .title-credit-box {
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.22);
+    font-size: clamp(9px, 2.4vw, 11px);
+    line-height: 1.45;
+    color: #d7e2ff;
+    letter-spacing: 0.8px;
+  }
+
+  .title-credit-author {
+    color: #ffd028;
+    font-weight: bold;
+    font-size: clamp(10px, 2.7vw, 12px);
+    text-shadow: 0 1px 0 #000;
+  }
+
+  /* How To Play Modal */
+  #howto-overlay {
+    justify-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    text-align: left;
+    padding: 12px;
+    background: rgba(8, 12, 26, 0.96);
+  }
+
+  .howto-card {
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .howto-title {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--arcade-yellow);
+    border-bottom: 2px solid var(--arcade-yellow);
+    padding-bottom: 4px;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+
+  .howto-sec {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #394670;
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+
+  .howto-sec h4 {
+    margin: 0 0 4px 0;
+    color: #5ce6ff;
+    font-size: 12px;
+  }
+
+  .howto-sec p, .howto-sec li {
+    margin: 2px 0;
+    color: #e4ecff;
+  }
+
+  .howto-sec ul {
+    margin: 2px 0 0 0;
+    padding-left: 16px;
+  }
+
+  .key-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #2b3556;
+    border: 1px solid #6b7db8;
+    color: #ffde33;
+    font-weight: bold;
+    font-size: 10px;
+  }
+
+  /* Pause / GameOver Modal Card */
+  .modal-box {
+    width: 88%;
+    max-width: 260px;
+    background: linear-gradient(180deg, #1b2238 0%, #0d101c 100%);
+    border: 3px solid var(--arcade-yellow);
+    border-radius: 12px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
+  }
+
+  .modal-heading {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--arcade-yellow);
+    text-shadow: 0 2px 0 #7a1818;
+  }
+
+  .modal-heading.danger {
+    color: #ff4c4c;
+    text-shadow: 0 2px 0 #4d0000;
+  }
+
+  .modal-stats {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #dbe6ff;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 8px;
+    padding: 6px;
+  }
+
+  /* ==========================================================================
+     ARCADE CONTROL DECK (DUAL INDEPENDENT HAND CONTROLS + SIDESTEP)
+     ========================================================================== */
+  #control-deck {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 6px 4px;
+    background: linear-gradient(180deg, #191e30 0%, #0f121e 100%);
+    border: 2px solid var(--panel-border);
+    border-radius: 14px;
+    box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+
+  .hand-cluster {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 78px;
+  }
+
+  /* Side-step Arrow Buttons (◀ / ▶) */
+  .step-btn {
+    appearance: none;
+    width: 44px;
+    min-width: 40px;
+    border-radius: 12px;
+    border: 2px solid #596999;
+    background: linear-gradient(180deg, #323c5c 0%, #1c2238 100%);
+    color: #dce6ff;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0b0e18, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: transform 0.05s, background 0.08s;
+    padding: 4px 2px;
+  }
+
+  .step-btn small {
+    font-size: 8px;
+    letter-spacing: 0.3px;
+    color: #9cb0e6;
+    margin-top: 2px;
+  }
+
+  .step-btn.pressed {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #0b0e18;
+    background: linear-gradient(180deg, #4b5e96 0%, #2a375c 100%);
+    border-color: var(--arcade-yellow);
+    color: var(--arcade-yellow);
+  }
+
+  /* Primary Independent Left / Right Hand Arcade Buttons */
+  .hand-btn {
+    appearance: none;
+    flex: 1;
+    position: relative;
+    border-radius: 14px;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 4px;
+    transition: transform 0.04s, box-shadow 0.04s, filter 0.05s;
+    overflow: hidden;
+  }
+
+  .hand-btn-left {
+    background: radial-gradient(circle at 50% 28%, #ff5e57 0%, #d92323 65%, #991111 100%);
+    border-color: #ff9c99;
+    box-shadow: 0 6px 0 #660a0a, 0 8px 16px rgba(217, 35, 35, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+  }
+
+  .hand-btn-right {
+    background: radial-gradient(circle at 50% 28%, #479bff 0%, #1961e6 65%, #0d3a99 100%);
+    border-color: #9cc9ff;
+    box-shadow: 0 6px 0 #072261, 0 8px 16px rgba(25, 97, 230, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+  }
+
+  .hand-btn.pressed {
+    transform: translateY(4px) scale(0.985);
+    filter: brightness(1.18);
+  }
+
+  .hand-btn-left.pressed {
+    box-shadow: 0 2px 0 #660a0a, inset 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .hand-btn-right.pressed {
+    box-shadow: 0 2px 0 #072261, inset 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .hand-icon {
+    font-size: 22px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+    pointer-events: none;
+  }
+
+  .hand-label {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+
+  .hand-sub {
+    font-size: 9px;
+    opacity: 0.9;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+
+  /* Center Grip Status Indicator between L and R buttons */
+  #deck-center {
+    width: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: #0b0e18;
+    border: 1.5px solid #303957;
+    border-radius: 10px;
+    padding: 4px 2px;
+    flex-shrink: 0;
+  }
+
+  .grip-leds {
+    display: flex;
+    gap: 8px;
+  }
+
+  .grip-led {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #272d40;
+    border: 1.5px solid #4c577a;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+  }
+
+  .grip-led.on-l {
+    background: #ff4747;
+    box-shadow: 0 0 8px #ff4747;
+    border-color: #ffb8b8;
+  }
+
+  .grip-led.on-r {
+    background: #3d91ff;
+    box-shadow: 0 0 8px #3d91ff;
+    border-color: #b8d8ff;
+  }
+
+  .grip-led.warn {
+    background: #ffbe26;
+    box-shadow: 0 0 8px #ffbe26;
+  }
+
+  #deck-hint {
+    font-size: 8px;
+    color: #93a2cc;
+    text-align: center;
+    line-height: 1.25;
+    font-weight: bold;
+  }
+
+  /* ==========================================================================
+     LANDSCAPE SMARTPHONE LAYOUT (Handheld Twin-Side Controls!)
+     ========================================================================== */
+  @media (orientation: landscape) and (max-height: 540px) {
+    #arcade-shell {
+      display: grid;
+      grid-template-columns: minmax(125px, 190px) 1fr minmax(125px, 190px);
+      grid-template-rows: auto 1fr;
+      gap: 4px 8px;
+      padding: 4px env(safe-area-inset-right, 8px) 4px env(safe-area-inset-left, 8px);
+    }
+
+    #top-bar {
+      grid-column: 1 / 4;
+      grid-row: 1;
+      max-width: none;
+      padding: 2px 8px;
+    }
+
+    #stage-area {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 0;
+    }
+
+    /* Split control deck across left and right columns in mobile landscape */
+    #control-deck {
+      display: contents;
+    }
+
+    #cluster-left {
+      grid-column: 1;
+      grid-row: 2;
+      flex-direction: column-reverse;
+      justify-content: center;
+      background: linear-gradient(180deg, #191e30 0%, #0f121e 100%);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    #cluster-right {
+      grid-column: 3;
+      grid-row: 2;
+      flex-direction: column;
+      justify-content: center;
+      background: linear-gradient(180deg, #191e30 0%, #0f121e 100%);
+      border: 2px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    #deck-center {
+      display: none;
+    }
+
+    .step-btn {
+      width: 100%;
+      height: 44px;
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    .hand-btn {
+      min-height: 110px;
+    }
+  }
+
+  /* Desktop polish */
+  @media (min-width: 768px) and (min-height: 600px) {
+    .hand-cluster {
+      min-height: 84px;
+    }
+    .step-btn {
+      width: 56px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="arcade-shell">
+  <!-- TOP ARCADE SYSTEM BAR -->
+  <header id="top-bar">
+    <div class="sys-group">
+      <button id="btn-to-title" class="sys-btn btn-title-back" type="button" title="タイトル画面に戻る">◀ タイトル</button>
+      <button id="btn-pause" class="sys-btn" type="button" title="一時停止 (P)">⏸ 一時停止</button>
+    </div>
+
+    <div id="balance-widget" title="左右バランス計">
+      <span>L</span>
+      <div id="balance-track">
+        <div id="balance-center-mark"></div>
+        <div id="balance-dot"></div>
+      </div>
+      <span>R</span>
+    </div>
+
+    <div class="sys-group">
+      <button id="btn-crt" class="sys-btn btn-active" type="button" title="CRT走査線切替">CRT</button>
+      <button id="btn-sound" class="sys-btn btn-active" type="button" title="サウンド切替">🔊 ON</button>
+    </div>
+  </header>
+
+  <!-- CENTER CRT MONITOR AREA -->
+  <main id="stage-area">
+    <div id="crt-frame">
+      <!-- Authentic 1980 Crazy Climber Arcade Resolution: 224 x 256 -->
+      <canvas id="game-canvas" width="224" height="256"></canvas>
+      <div id="scanlines"></div>
+
+      <!-- TITLE SCREEN OVERLAY -->
+      <section id="title-overlay" class="screen-overlay">
+        <div class="title-marquee">
+          <div class="title-sub-top">1980 ARCADE TRIBUTE</div>
+          <h1 class="title-logo">CRAZY<span>CLIMBER</span></h1>
+          <div class="title-hiscore-bar">HIGH SCORE <span id="title-hiscore-val">020000</span></div>
+        </div>
+
+        <div class="title-demo-badge">ALTERNATE L &amp; R HANDS TO CLIMB!</div>
+
+        <div class="title-actions">
+          <button id="btn-start-game" class="arcade-menu-btn btn-start" type="button">▶ GAME START</button>
+          <button id="btn-open-howto" class="arcade-menu-btn btn-howto" type="button">？ 遊び方 (HOW TO PLAY)</button>
+        </div>
+
+        <div class="title-credit-box">
+          <div class="title-credit-author">CREATED BY Y.SUZUKI WITH GEMINI</div>
+          <div>DUAL-HAND CLIMBING ACTION • 60FPS RETRO ENGINE</div>
+        </div>
+      </section>
+
+      <!-- HOW TO PLAY OVERLAY -->
+      <section id="howto-overlay" class="screen-overlay hidden">
+        <div class="howto-card">
+          <h3 class="howto-title">遊び方 / HOW TO PLAY</h3>
+
+          <div class="howto-sec">
+            <h4>🧗 基本の登り方（左右独立操作）</h4>
+            <p><strong>左手</strong>と<strong>右手</strong>を<strong>交互に</strong>動かして高層ビルの屋上を目指します！</p>
+            <ul>
+              <li><strong>左手を上げる → 右手を上げる</strong> をリズムよく繰り返すと素早く登れます。</li>
+              <li><strong>片手だけで連続操作</strong>するとバランスが崩れて落下します！</li>
+              <li><strong>両手同時押し</strong>で壁にしっかりしがみつき、バランスを回復＆小さな衝撃に耐えます。</li>
+              <li>片手が外れた危険時（<strong>！</strong>表示）は、すぐ両手または外れた手を押して復帰！</li>
+            </ul>
+          </div>
+
+          <div class="howto-sec">
+            <h4>📱 スマホ操作 / ⌨️ PC操作</h4>
+            <ul>
+              <li><strong>スマホ</strong>：下の <span class="key-badge">左手</span> <span class="key-badge">右手</span> ボタンを交互に押す（マルチタッチ同時押し対応）。左右移動は <span class="key-badge">◀</span> <span class="key-badge">▶</span> ボタン、または手ボタンを左右にスワイプ！</li>
+              <li><strong>PC</strong>：左手 <span class="key-badge">A</span> / <span class="key-badge">←</span>、右手 <span class="key-badge">D</span> / <span class="key-badge">→</span>、横移動 <span class="key-badge">Q</span>/<span class="key-badge">E</span>（または <span class="key-badge">Z</span>/<span class="key-badge">C</span>）、一時停止 <span class="key-badge">P</span></li>
+            </ul>
+          </div>
+
+          <div class="howto-sec">
+            <h4>⚠️ 障害物とギミック</h4>
+            <ul>
+              <li><strong>開閉する窓</strong>：閉まった窓は掴めません。掴んだまま閉まると手が外れます！</li>
+              <li><strong>住人＆落下物</strong>：窓から住人が出て植木鉢・バケツ・鉄骨・ダンベルを落とします。</li>
+              <li><strong>シラケ鳥</strong>：上空を飛びフン（卵）を落とします。当たると手が外れます。</li>
+              <li><strong>看板＆キングコング</strong>：電飾看板の放電やコングのパンチを横移動で回避！</li>
+              <li><strong>風船＆ヘリ</strong>：ピンクの風船を掴むと急上昇！屋上でヘリの足に掴まればクリア！</li>
+            </ul>
+          </div>
+
+          <button id="btn-close-howto" class="arcade-menu-btn btn-start" type="button">◀ タイトルに戻る</button>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="pause-overlay" class="screen-overlay hidden">
+        <div class="modal-box">
+          <h2 class="modal-heading">PAUSED</h2>
+          <button id="btn-resume" class="arcade-menu-btn btn-continue" type="button">▶ 再開 (RESUME)</button>
+          <button id="btn-pause-howto" class="arcade-menu-btn btn-howto" type="button">？ 遊び方</button>
+          <button id="btn-pause-title" class="arcade-menu-btn btn-start" type="button">◀ タイトルへ戻る</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="gameover-overlay" class="screen-overlay hidden">
+        <div class="modal-box">
+          <h2 class="modal-heading danger">GAME OVER</h2>
+          <div class="modal-stats">
+            <div>STAGE : <strong id="go-stage">1</strong></div>
+            <div>SCORE : <strong id="go-score">000000</strong></div>
+            <div>HIGH  : <strong id="go-hiscore">020000</strong></div>
+          </div>
+          <button id="btn-continue" class="arcade-menu-btn btn-continue" type="button">↻ コンティニュー</button>
+          <button id="btn-go-title" class="arcade-menu-btn btn-howto" type="button">◀ タイトル画面へ</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- BOTTOM DUAL-HAND ARCADE CONTROL DECK -->
+  <footer id="control-deck" aria-label="ゲームコントローラー">
+    <div id="cluster-left" class="hand-cluster">
+      <button id="btn-move-left" class="step-btn" type="button" aria-label="左へ横移動">
+        <span>◀</span>
+        <small>左移動</small>
+      </button>
+      <button id="btn-left-hand" class="hand-btn hand-btn-left" type="button" aria-label="左手操作">
+        <span class="hand-icon">🤚</span>
+        <span class="hand-label">左手 / L</span>
+        <span class="hand-sub">A / ←・左右スワイプ可</span>
+      </button>
+    </div>
+
+    <div id="deck-center">
+      <div class="grip-leds">
+        <div id="led-l" class="grip-led" title="左手状態"></div>
+        <div id="led-r" class="grip-led" title="右手状態"></div>
+      </div>
+      <div id="deck-hint">交互に登る<br>両手で防御</div>
+    </div>
+
+    <div id="cluster-right" class="hand-cluster">
+      <button id="btn-right-hand" class="hand-btn hand-btn-right" type="button" aria-label="右手操作">
+        <span class="hand-icon">✋</span>
+        <span class="hand-label">右手 / R</span>
+        <span class="hand-sub">D / →・左右スワイプ可</span>
+      </button>
+      <button id="btn-move-right" class="step-btn" type="button" aria-label="右へ横移動">
+        <span>▶</span>
+        <small>右移動</small>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. CONSTANTS & ARCADE HARDWARE DIMENSIONS (224 x 256)
+     ========================================================================== */
+  const SCREEN_W = 224;
+  const SCREEN_H = 256;
+
+  // Building Layout (matching original 1980 arcade proportions from screenshots)
+  const PROGRESS_X = 2;
+  const HUD_X = 11;
+  const BLDG_X = 64;          // Building starts at x=64
+  const NUM_COLS = 6;         // 6 window columns
+  const COL_W = 23;           // Each column width (19px window + 4px pillar)
+  const PILLAR_W = 4;
+  const WIN_W = 19;
+  const FLOOR_H = 16;         // 16px per floor -> 16 floors visible vertically
+  const BLDG_W = NUM_COLS * COL_W + PILLAR_W; // 142px (x: 64..206)
+
+  const STORAGE_KEY_HISCORE = 'crazy_climber_1980_hiscore_v1';
+
+  // Stage Color Palettes inspired directly by the 1980 arcade stages
+  const STAGE_PALETTES = [
+    {
+      name: 'BUILDING 1',
+      sky: '#9EE4E8',
+      wall: '#F2E0A6',
+      pillar: '#8F2900',
+      pillarHi: '#B84414',
+      text: '#A83200',
+      sill: '#C46C24',
+      glass: '#96DCF0',
+      glassLine: '#2B688A',
+      stepPoint: 100,
+      totalFloors: 36,
+      flowerType: 0 // Bonsai
+    },
+    {
+      name: 'BUILDING 2',
+      sky: '#9EE4E8',
+      wall: '#EBE4AE',
+      pillar: '#0820C8',
+      pillarHi: '#3452FF',
+      text: '#0820C8',
+      sill: '#3B56D8',
+      glass: '#A4E2F8',
+      glassLine: '#1A3DA8',
+      stepPoint: 150,
+      totalFloors: 44,
+      flowerType: 1 // Tulip
+    },
+    {
+      name: 'BUILDING 3',
+      sky: '#96D8E8',
+      wall: '#F0D2B8',
+      pillar: '#8E1478',
+      pillarHi: '#C438A8',
+      text: '#7A0E68',
+      sill: '#A63A8F',
+      glass: '#A8E4F0',
+      glassLine: '#4A1860',
+      stepPoint: 200,
+      totalFloors: 50,
+      flowerType: 2 // Rose
+    },
+    {
+      name: 'BUILDING 4',
+      sky: '#88CDE0',
+      wall: '#E2E8B0',
+      pillar: '#146E2A',
+      pillarHi: '#2EA34A',
+      text: '#0E5822',
+      sill: '#24883E',
+      glass: '#9CE2EE',
+      glassLine: '#125440',
+      stepPoint: 250,
+      totalFloors: 58,
+      flowerType: 3 // Sun/Cactus
+    }
+  ];
+
+  /* ==========================================================================
+     2. WEB AUDIO API — 1980s ARCADE PSG SOUND SYNTHESIZER (NO EXTERNAL FILES)
+     ========================================================================== */
+  class ArcadeSound {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.bgmTimer = null;
+      this.bgmStep = 0;
+      this.bgmMode = 'NONE'; // 'TITLE' | 'PLAY' | 'NONE'
+      this.noiseBuffer = null;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        // Create reusable 1-second white noise buffer for retro percussion/explosions
+        const sr = this.ctx.sampleRate;
+        this.noiseBuffer = this.ctx.createBuffer(1, sr, sr);
+        const data = this.noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sr; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      } catch (e) {
+        this.ctx = null;
+      }
+    }
+
+    setEnabled(val) {
+      this.enabled = val;
+      if (!val) {
+        this.stopBGM();
+      } else if (this.bgmMode !== 'NONE') {
+        const m = this.bgmMode;
+        this.bgmMode = 'NONE';
+        this.startBGM(m);
+      }
+    }
+
+    tone(freq, dur, type = 'square', vol = 0.08, delay = 0, endFreq = null) {
+      if (!this.enabled || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      } catch (e) {}
+    }
+
+    noise(dur, vol = 0.08, filterFreq = 1200, delay = 0) {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      try {
+        const now = this.ctx.currentTime + delay;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.01);
+      } catch (e) {}
+    }
+
+    // Specific 1980s Retro Sound Effects
+    sfxHandLeft() {
+      this.tone(330, 0.055, 'square', 0.07, 0, 440);
+    }
+
+    sfxHandRight() {
+      this.tone(392, 0.055, 'square', 0.07, 0, 523);
+    }
+
+    sfxClimbStep(fast) {
+      const base = fast ? 587 : 494;
+      this.tone(base, 0.06, 'square', 0.065, 0, base * 1.25);
+    }
+
+    sfxSidestep() {
+      this.tone(260, 0.045, 'triangle', 0.08, 0, 310);
+    }
+
+    sfxBrace() {
+      this.tone(220, 0.06, 'square', 0.05, 0, 180);
+    }
+
+    sfxBonkGlass() {
+      this.tone(180, 0.06, 'sawtooth', 0.07, 0, 120);
+      this.tone(620, 0.04, 'triangle', 0.05, 0.02, 500);
+    }
+
+    sfxBalanceWarn() {
+      this.tone(165, 0.07, 'sawtooth', 0.065, 0, 140);
+    }
+
+    sfxWindowShut() {
+      this.tone(240, 0.09, 'triangle', 0.05, 0, 110);
+    }
+
+    sfxDropItem() {
+      // Classic cartoon falling whistle
+      this.tone(880, 0.24, 'triangle', 0.06, 0, 320);
+    }
+
+    sfxBirdCall() {
+      // Comedic Shirake-dori style descending squawk
+      this.tone(760, 0.08, 'square', 0.065, 0, 540);
+      this.tone(620, 0.08, 'square', 0.065, 0.1, 410);
+      this.tone(480, 0.11, 'square', 0.065, 0.2, 290);
+    }
+
+    sfxKongPunch() {
+      this.noise(0.14, 0.12, 350);
+      this.tone(140, 0.16, 'sawtooth', 0.09, 0, 65);
+    }
+
+    sfxSpark() {
+      this.noise(0.08, 0.07, 2800);
+      this.tone(120, 0.08, 'sawtooth', 0.05, 0, 95);
+    }
+
+    sfxSlip() {
+      this.noise(0.12, 0.1, 900);
+      this.tone(460, 0.14, 'sawtooth', 0.09, 0, 190);
+    }
+
+    sfxRecover() {
+      this.tone(330, 0.06, 'square', 0.07, 0, 440);
+      this.tone(523, 0.09, 'square', 0.07, 0.06, 659);
+    }
+
+    sfxFall() {
+      // Dramatic arcade tumble siren
+      for (let i = 0; i < 8; i++) {
+        const f = 780 * Math.pow(0.84, i);
+        this.tone(f, 0.11, 'sawtooth', 0.08, i * 0.09, f * 0.85);
+      }
+      this.noise(0.24, 0.14, 300, 0.75);
+    }
+
+    sfxBalloon() {
+      const notes = [523, 659, 784, 1046, 784, 1046];
+      notes.forEach((n, i) => this.tone(n, 0.09, 'square', 0.065, i * 0.07));
+    }
+
+    sfxCopterTick() {
+      this.noise(0.045, 0.055, 220);
+    }
+
+    sfxStageClear() {
+      const melody = [
+        [523, 0.12], [659, 0.12], [784, 0.12], [1046, 0.24],
+        [784, 0.12], [1046, 0.36]
+      ];
+      let t = 0;
+      melody.forEach(([f, d]) => {
+        this.tone(f, d, 'square', 0.08, t);
+        this.tone(f / 2, d, 'triangle', 0.06, t);
+        t += d + 0.02;
+      });
+    }
+
+    sfxGameOver() {
+      const notes = [392, 370, 349, 330, 294, 262];
+      notes.forEach((f, i) => {
+        const dur = i === notes.length - 1 ? 0.45 : 0.16;
+        this.tone(f, dur, 'square', 0.08, i * 0.17);
+        this.tone(f / 2, dur, 'triangle', 0.06, i * 0.17);
+      });
+    }
+
+    sfxStartJingle() {
+      const notes = [392, 523, 659, 784, 659, 1046];
+      notes.forEach((f, i) => this.tone(f, 0.09, 'square', 0.08, i * 0.075));
+    }
+
+    startBGM(mode) {
+      if (this.bgmMode === mode && this.bgmTimer) return;
+      this.stopBGM();
+      this.bgmMode = mode;
+      if (!this.enabled || !this.ctx || mode === 'NONE') return;
+
+      this.bgmStep = 0;
+      // Original retro 1980s bouncy arcade title tune
+      const titleLead = [
+        523, 0, 659, 784, 659, 0, 587, 0,
+        523, 0, 440, 523, 392, 0, 0, 0,
+        440, 0, 523, 587, 659, 0, 784, 0,
+        880, 784, 659, 587, 523, 0, 0, 0
+      ];
+      const titleBass = [
+        131, 0, 196, 0, 165, 0, 196, 0,
+        131, 0, 175, 0, 196, 0, 147, 0,
+        175, 0, 220, 0, 165, 0, 196, 0,
+        147, 0, 196, 0, 131, 0, 196, 0
+      ];
+
+      // Subtle rhythmic tension pulse during play (classic arcade style)
+      const playBass = [
+        131, 0, 165, 0, 196, 0, 165, 0,
+        147, 0, 175, 0, 220, 0, 196, 0
+      ];
+
+      const tempo = mode === 'TITLE' ? 165 : 220;
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        if (mode === 'TITLE') {
+          const i = this.bgmStep % titleLead.length;
+          if (titleLead[i]) this.tone(titleLead[i], 0.12, 'square', 0.035);
+          if (titleBass[i]) this.tone(titleBass[i], 0.14, 'triangle', 0.04);
+        } else if (mode === 'PLAY') {
+          const i = this.bgmStep % playBass.length;
+          if (playBass[i]) this.tone(playBass[i], 0.09, 'triangle', 0.022);
+        }
+        this.bgmStep++;
+      }, tempo);
+    }
+
+    stopBGM() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  }
+
+  /* ==========================================================================
+     3. CRISP 5x6 ARCADE PIXEL FONT RENDERER (100% RETRO BITMAP TEXT)
+     ========================================================================== */
+  const PIXEL_FONT = {
+    '0': ['01110','10011','10101','11001','10001','01110'],
+    '1': ['00100','01100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00010','00100','01000','11111'],
+    '3': ['11110','00001','01110','00001','00001','11110'],
+    '4': ['00010','00110','01010','10010','11111','00010'],
+    '5': ['11111','10000','11110','00001','00001','11110'],
+    '6': ['01110','10000','11110','10001','10001','01110'],
+    '7': ['11111','00001','00010','00100','01000','01000'],
+    '8': ['01110','10001','01110','10001','10001','01110'],
+    '9': ['01110','10001','01111','00001','00010','01100'],
+    'A': ['01110','10001','10001','11111','10001','10001'],
+    'B': ['11110','10001','11110','10001','10001','11110'],
+    'C': ['01111','10000','10000','10000','10000','01111'],
+    'D': ['11110','10001','10001','10001','10001','11110'],
+    'E': ['11111','10000','11110','10000','10000','11111'],
+    'F': ['11111','10000','11110','10000','10000','10000'],
+    'G': ['01111','10000','10011','10001','10001','01110'],
+    'H': ['10001','10001','11111','10001','10001','10001'],
+    'I': ['01110','00100','00100','00100','00100','01110'],
+    'J': ['00111','00010','00010','10010','10010','01100'],
+    'K': ['10001','10010','11100','10010','10001','10001'],
+    'L': ['10000','10000','10000','10000','10000','11111'],
+    'M': ['10001','11011','10101','10001','10001','10001'],
+    'N': ['10001','11001','10101','10011','10001','10001'],
+    'O': ['01110','10001','10001','10001','10001','01110'],
+    'P': ['11110','10001','11110','10000','10000','10000'],
+    'Q': ['01110','10001','10001','10101','10010','01101'],
+    'R': ['11110','10001','11110','10010','10001','10001'],
+    'S': ['01111','10000','01110','00001','00001','11110'],
+    'T': ['11111','00100','00100','00100','00100','00100'],
+    'U': ['10001','10001','10001','10001','10001','01110'],
+    'V': ['10001','10001','10001','10001','01010','00100'],
+    'W': ['10001','10001','10001','10101','11011','10001'],
+    'X': ['10001','01010','00100','01010','10001','10001'],
+    'Y': ['10001','01010','00100','00100','00100','00100'],
+    'Z': ['11111','00010','00100','01000','10000','11111'],
+    '!': ['00100','00100','00100','00100','00000','00100'],
+    '+': ['00000','00100','01110','00100','00000','00000'],
+    '-': ['00000','00000','11111','00000','00000','00000'],
+    ':': ['00000','00100','00000','00100','00000','00000'],
+    ' ': ['00000','00000','00000','00000','00000','00000']
+  };
+
+  function drawPixelText(ctx, text, x, y, color, scale = 1, align = 'left') {
+    const str = String(text).toUpperCase();
+    const charW = 6 * scale;
+    let startX = Math.round(x);
+    if (align === 'center') startX = Math.round(x - (str.length * charW - scale) / 2);
+    else if (align === 'right') startX = Math.round(x - str.length * charW);
+
+    ctx.fillStyle = color;
+    for (let i = 0; i < str.length; i++) {
+      const glyph = PIXEL_FONT[str[i]] || PIXEL_FONT[' '];
+      const gx = startX + i * charW;
+      for (let r = 0; r < glyph.length; r++) {
+        const row = glyph[r];
+        for (let c = 0; c < row.length; c++) {
+          if (row[c] === '1') {
+            ctx.fillRect(gx + c * scale, Math.round(y) + r * scale, scale, scale);
+          }
+        }
+      }
+    }
+  }
+
+  /* ==========================================================================
+     4. PIXEL ART SPRITE DRAWING HELPERS (1980s ARCADE GRAPHICS)
+     ========================================================================== */
+  function drawSpriteGrid(ctx, grid, palette, x, y, flipX = false) {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const w = grid[0].length;
+    for (let r = 0; r < grid.length; r++) {
+      const row = grid[r];
+      for (let c = 0; c < w; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ') continue;
+        const col = palette[ch];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        const dx = flipX ? (w - 1 - c) : c;
+        ctx.fillRect(px + dx, py + r, 1, 1);
+      }
+    }
+  }
+
+  // Flowerpot Sprite (Classic terracotta pot + leafy plant + red flower)
+  const SPR_POT = [
+    '....rr....',
+    '...rrrr...',
+    '..g.rr.g..',
+    '.ggg..ggg.',
+    '..gggggg..',
+    '.oooooooo.',
+    '..ooxxoo..',
+    '..oooooo..',
+    '...oooo...',
+    '...oooo...'
+  ];
+  const PAL_POT = { r: '#FF2A2A', g: '#00CC22', o: '#D85818', x: '#FFA048' };
+
+  // Bucket / Water Pail Sprite
+  const SPR_BUCKET = [
+    '..ssssss..',
+    '.s......s.',
+    '.bbbbbbbb.',
+    '.bccccccb.',
+    '..bbbbbb..',
+    '..bccccb..',
+    '..bbbbbb..',
+    '...bbbb...'
+  ];
+  const PAL_BUCKET = { s: '#E0E8F0', b: '#2268D8', c: '#78C8FF' };
+
+  // Dumbbell Sprite (Stage 2+, from IMG_7635)
+  const SPR_DUMBBELL = [
+    '.rr......rr.',
+    'rrrr....rrrr',
+    'rrryyyyyyrrr',
+    'rrrr....rrrr',
+    '.rr......rr.'
+  ];
+  const PAL_DUMBBELL = { r: '#E82020', y: '#F8D830' };
+
+  // Iron Beam / Steel Girder Sprite (Stage 2+, from IMG_7635)
+  const SPR_GIRDER = [
+    'rrrrrrrrrrrrrrrrrr',
+    'ryyryyryyryyryyryy',
+    'rrrrrrrrrrrrrrrrrr',
+    'o..o..o..o..o..o..',
+    'rrrrrrrrrrrrrrrrrr'
+  ];
+  const PAL_GIRDER = { r: '#E83818', y: '#F8C830', o: '#881800' };
+
+  // Mad Resident / Crazy Tenant popping out of window
+  const SPR_RESIDENT_1 = [
+    '...hhhhhh...',
+    '..hhhhhhhh..',
+    '..hffffffh..',
+    '..fwbffbwf..',
+    '..fffmmfff..',
+    '...fmmmmf...',
+    '..rrrrrrrr..',
+    '.frrrrrrrrf.'
+  ];
+  const SPR_RESIDENT_2 = [
+    '..fhhhhhhf..',
+    '.fhhhhhhhhf.',
+    '..hffffffh..',
+    '..fwbffbwf..',
+    '..fffmmfff..',
+    '...fmmmmf...',
+    '..rrrrrrrr..',
+    '..rrrrrrrr..'
+  ];
+  const PAL_RESIDENT = {
+    h: '#2A1808', f: '#FFB878', w: '#FFFFFF',
+    b: '#000000', m: '#C82020', r: '#D83030'
+  };
+
+  // Shirake-dori (The Bird) — 2 flapping frames (from IMG_7634)
+  const SPR_BIRD_UP = [
+    '.....www........',
+    '....wwwww.......',
+    '...wwwwwww......',
+    '....wwwwwww.....',
+    'yy..wwwwwwwwww..',
+    'yyyywwbwwwwwwww.',
+    '....wwwwwwwww...',
+    '......wwwww.....',
+    '.......y..y.....'
+  ];
+  const SPR_BIRD_DOWN = [
+    '................',
+    '................',
+    'yy..wwwwwwwwww..',
+    'yyyywwbwwwwwwww.',
+    '....wwwwwwwww...',
+    '...wwwwwww......',
+    '....wwwww.......',
+    '.....www........',
+    '.......y..y.....'
+  ];
+  const PAL_BIRD = { w: '#FFFFFF', y: '#F8A800', b: '#111111' };
+
+  // Bird Egg / Dropping
+  const SPR_EGG = [
+    '..yy..',
+    '.ywyy.',
+    '.yyyy.',
+    '.yyyy.',
+    '..yy..'
+  ];
+  const PAL_EGG = { y: '#FFE020', w: '#FFFFFF' };
+
+  // King Kong (22x20 iconic red-eyed ape from IMG_7633!)
+  const SPR_KONG_IDLE = [
+    '.......bbbbbb.........',
+    '......bbbbbbbb........',
+    '.....bbffffffbb.......',
+    '.....bfrrffrrfb.......',
+    '.....bffmmmmffb.......',
+    '......bfwwwwfb........',
+    '...bbbbbbbbbbbbbb.....',
+    '..bbbbffffffffbbbb....',
+    '.bbb.bffffffffb.bbb...',
+    '.bb..bffffffffb..bb...',
+    '.bb...bffffffb...bb...',
+    '.yy....bbbbbb....yy...',
+    '......bbb..bbb........',
+    '.....bbb....bbb.......',
+    '....bbb......bbb......',
+    '...yyyy......yyyy.....'
+  ];
+  const SPR_KONG_PUNCH_L = [
+    '.......bbbbbb.........',
+    '......bbbbbbbb........',
+    '.....bbffffffbb.......',
+    '.....bfrrffrrfb.......',
+    '.....bffmmmmffb.......',
+    '......bfwwwwfb........',
+    'yybbbbbbbbbbbbbbb.....',
+    'yybbbbffffffffbbbb....',
+    '.....bffffffffb.bbb...',
+    '.....bffffffffb..bb...',
+    '......bffffffb...yy...',
+    '.......bbbbbb.........',
+    '......bbb..bbb........',
+    '.....bbb....bbb.......',
+    '....bbb......bbb......',
+    '...yyyy......yyyy.....'
+  ];
+  const PAL_KONG = {
+    b: '#8C3208', f: '#F0C088', r: '#FF1818',
+    m: '#381000', w: '#FFFFFF', y: '#F8C020'
+  };
+
+  // Rescue Helicopter (Blue & white chopper from IMG_7637!)
+  const SPR_COPTER_BODY = [
+    '............gg............',
+    '...........gggg...........',
+    '.g........bbbbbb..........',
+    'ggg......bbbbwwwb.........',
+    '.ggbbbbbbbbbbwwwwb........',
+    '....bbbbbbbbbwwwwbb.......',
+    '.........bbbbbbbbbb.......',
+    '..........bbbbbbbb........',
+    '...........g....g.........',
+    '........gggggggggggg......'
+  ];
+  const PAL_COPTER = { b: '#1028D8', w: '#FFFFFF', g: '#00C828' };
+
+  // Mini Climber Icon for Lives HUD (Bottom-Left)
+  const SPR_LIFE = [
+    '..oo..',
+    'g.oo.g',
+    'gggggg',
+    '..gg..',
+    '.g..g.',
+    'y....y'
+  ];
+  const PAL_LIFE = { o: '#F07800', g: '#00D820', y: '#F8C800' };
+
+  // Stage Flower Icons (Bottom-Right corner like arcade screenshots!)
+  const STAGE_ICONS = [
+    // 0: Bonsai
+    [
+      '..ggggg..',
+      '.ggggggg.',
+      '..ggbgg..',
+      '....b....',
+      '..ooooo..',
+      '...ooo...'
+    ],
+    // 1: Tulip
+    [
+      '..r.r.r..',
+      '..rrrrr..',
+      '...rrr...',
+      '....g....',
+      '..g.g.g..',
+      '...ooo...'
+    ],
+    // 2: Pink Flower
+    [
+      '...ppp...',
+      '..ppypp..',
+      '...ppp...',
+      '....g....',
+      '..ggggg..',
+      '...ooo...'
+    ],
+    // 3: Cactus
+    [
+      '....g....',
+      '.g..g..g.',
+      '.ggggggg.',
+      '....g....',
+      '..ooooo..',
+      '...ooo...'
+    ]
+  ];
+  const PAL_STAGE_ICON = {
+    g: '#00D828', b: '#8C4410', o: '#D85818',
+    r: '#FF2828', p: '#FF48C8', y: '#FFE020'
+  };
+
+  /* ==========================================================================
+     5. BUILDING & STAGE GENERATOR (WITH AUTHENTIC CUTOUTS & WINDOWS)
+     ========================================================================== */
+  class Building {
+    constructor(stageNum) {
+      this.stageNum = stageNum;
+      this.palette = STAGE_PALETTES[(stageNum - 1) % STAGE_PALETTES.length];
+      const loopBonus = Math.floor((stageNum - 1) / STAGE_PALETTES.length) * 8;
+      this.totalFloors = this.palette.totalFloors + loopBonus;
+      this.floors = [];
+      this.kongSpawns = [];
+      this.signSpawns = [];
+      this.generate();
+    }
+
+    generate() {
+      // Create grid: floors[f][c] = { exists, state, timer, nextChange }
+      // state: 0=OPEN, 1=CLOSING_25, 2=CLOSING_50, 3=CLOSED, 4=OPENING
+      for (let f = 0; f <= this.totalFloors; f++) {
+        const row = [];
+        for (let c = 0; c < NUM_COLS; c++) {
+          row.push({
+            exists: true,
+            state: 0,
+            timer: 0,
+            closeCycle: 180 + Math.random() * 480,
+            resident: null
+          });
+        }
+        this.floors.push(row);
+      }
+
+      // Carve authentic architectural cutouts / shafts (always keeping navigable paths!)
+      // Floors 0..4 and top 3 floors are always full width for fair starts & roof landings
+      let f = 7;
+      let cutoutIndex = 0;
+      while (f < this.totalFloors - 6) {
+        const height = 5 + Math.floor(Math.random() * 4);
+        let cutCols = [];
+
+        if (this.stageNum === 1) {
+          // Stage 1: Single-shaft or 2-col recess like screenshots IMG_7632/7633/7634
+          if (cutoutIndex % 2 === 0) {
+            cutCols = [2, 3]; // Center shaft
+          } else {
+            cutCols = Math.random() < 0.5 ? [0, 1] : [4, 5];
+          }
+        } else {
+          // Stage 2+: Twin-tower splits, narrow bridges, alternating cutouts
+          const pattern = cutoutIndex % 3;
+          if (pattern === 0) cutCols = [2, 3];
+          else if (pattern === 1) cutCols = [0, 1];
+          else cutCols = [4, 5];
+        }
+
+        // Apply cutout to floors [f .. f + height - 1]
+        for (let fy = f; fy < Math.min(f + height, this.totalFloors - 4); fy++) {
+          for (const col of cutCols) {
+            this.floors[fy][col].exists = false;
+          }
+        }
+
+        // Place King Kong on a wide cutout ledge (e.g., on floor f where columns below exist!)
+        if (cutCols.length === 2 && f >= 10 && f < this.totalFloors - 8) {
+          if (cutoutIndex === 1 || (this.stageNum >= 2 && cutoutIndex % 2 === 1)) {
+            const side = cutCols[0] === 0 ? 'RIGHT' : (cutCols[1] === 5 ? 'LEFT' : (Math.random() < 0.5 ? 'LEFT' : 'RIGHT'));
+            this.kongSpawns.push({
+              floor: f,
+              colStart: cutCols[0],
+              punchSide: side
+            });
+          } else if (cutCols[0] === 2 && this.stageNum >= 1) {
+            // Place flashing CRAZY CLIMBER neon sign across center shaft (like IMG_7635/7636!)
+            this.signSpawns.push({
+              floor: f + Math.floor(height / 2),
+              colStart: cutCols[0],
+              colSpan: 2
+            });
+          }
+        }
+
+        f += height + 4 + Math.floor(Math.random() * 3);
+        cutoutIndex++;
+      }
+
+      // Start some scattered windows closed for visual authenticity (never on floor 0..2!)
+      for (let fy = 3; fy < this.totalFloors; fy++) {
+        for (let c = 0; c < NUM_COLS; c++) {
+          const w = this.floors[fy][c];
+          if (!w.exists) continue;
+          if (Math.random() < 0.14) {
+            w.state = 3; // Closed
+            w.timer = Math.random() * 140;
+          }
+        }
+      }
+    }
+
+    hasWindow(floor, col) {
+      if (col < 0 || col >= NUM_COLS || floor < 0 || floor > this.totalFloors) return false;
+      return this.floors[floor][col].exists;
+    }
+
+    getWindow(floor, col) {
+      if (!this.hasWindow(floor, col)) return null;
+      return this.floors[floor][col];
+    }
+
+    update(dt, climberFloor, difficulty, sfx) {
+      // Only animate windows near the camera for performance & fairness
+      const minF = Math.max(2, Math.floor(climberFloor) - 6);
+      const maxF = Math.min(this.totalFloors - 1, Math.floor(climberFloor) + 14);
+      const speedMult = 1 + (difficulty - 1) * 0.22;
+
+      for (let f = minF; f <= maxF; f++) {
+        for (let c = 0; c < NUM_COLS; c++) {
+          const w = this.floors[f][c];
+          if (!w.exists || w.resident) continue;
+
+          w.timer += dt * 60 * speedMult;
+
+          if (w.state === 0) {
+            // Open -> occasionally start closing
+            if (w.timer >= w.closeCycle) {
+              w.state = 1;
+              w.timer = 0;
+            }
+          } else if (w.state === 1) {
+            // 25% closed (early warning)
+            if (w.timer >= 38) {
+              w.state = 2;
+              w.timer = 0;
+            }
+          } else if (w.state === 2) {
+            // 50% closed (urgent warning!)
+            if (w.timer >= 34) {
+              w.state = 3;
+              w.timer = 0;
+              if (Math.abs(f - climberFloor) < 3) sfx.sfxWindowShut();
+            }
+          } else if (w.state === 3) {
+            // Fully closed
+            if (w.timer >= 155) {
+              w.state = 4;
+              w.timer = 0;
+            }
+          } else if (w.state === 4) {
+            // Re-opening
+            if (w.timer >= 24) {
+              w.state = 0;
+              w.timer = 0;
+              w.closeCycle = 210 + Math.random() * 440;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /* ==========================================================================
+     6. CLIMBER ENTITY — FAITHFUL DUAL-HAND INDEPENDENT CLIMBING PHYSICS
+     ========================================================================== */
+  class Climber {
+    constructor(sound) {
+      this.sound = sound;
+      this.reset(1, 2);
+    }
+
+    reset(floor, col) {
+      this.col = col;
+      this.visualX = this.colToX(col);
+      this.baseFloor = floor;       // Integer floor of lower grip
+      this.leftFloor = floor;       // Floor left hand is holding
+      this.rightFloor = floor;      // Floor right hand is holding
+      this.bodyFloor = floor;       // Smooth interpolated vertical body position
+
+      // Arm states: 'HOLD' | 'REACH_UP' | 'BRACE' | 'LOOSE' | 'SIDE'
+      this.leftState = 'HOLD';
+      this.rightState = 'HOLD';
+      this.leftReachProg = 0;       // 0..1 animation progress
+      this.rightReachProg = 0;
+      this.lastClimbedHand = null;  // 'L' | 'R'
+      this.sameHandStreak = 0;
+      this.rhythmTimer = 0;
+      this.climbSpeedMult = 1.0;
+
+      // Balance (-1.0 = full left tilt, 0 = centered, +1.0 = full right tilt)
+      this.balance = 0;
+      this.oneHandHoldTime = 0;
+
+      // Danger / Slip state (hanging by 1 hand!)
+      this.slipping = false;
+      this.looseHand = null;        // 'L' | 'R'
+      this.slipTimer = 0;           // Time left to recover before falling!
+
+      // Sidestep animation
+      this.sidestepTimer = 0;
+      this.sidestepDir = 0;
+
+      // Bracing (both hands held together)
+      this.bracing = false;
+      this.bothHoldTimer = 0;
+
+      // Special States: 'CLIMB' | 'BALLOON' | 'FALLING' | 'COPTER'
+      this.mode = 'CLIMB';
+      this.fallVelY = 0;
+      this.fallX = this.visualX;
+      this.fallY = 0;
+      this.fallSpin = 0;
+      this.invulnTimer = 2.0;       // Safe blinking after spawn
+      this.balloonTargetFloor = 0;
+      this.highestFloor = floor;
+      this.bonkFlash = 0;
+      this.sweatTimer = 0;
+      this.stepCooldown = 0;
+    }
+
+    colToX(col) {
+      return BLDG_X + PILLAR_W + col * COL_W + Math.floor(WIN_W / 2);
+    }
+
+    getWorldY(floor, cameraFloor) {
+      // Floor 0 is near bottom (y = 236). Camera tracks climber upward.
+      return 232 - (floor - cameraFloor) * FLOOR_H;
+    }
+
+    /**
+     * Core Dual-Hand Control Update
+     * Strictly honors:
+     * - Independent Left & Right hand actuation
+     * - Alternating L <-> R climbs upward; rhythm determines speed
+     * - Using only 1 hand destabilizes balance -> slip & fall
+     * - Holding both hands simultaneously braces & restores balance
+     * - Releasing grip while slipping causes immediate fall
+     */
+    update(dt, input, building, onFloorGain, onFall) {
+      if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.bonkFlash > 0) this.bonkFlash = Math.max(0, this.bonkFlash - dt);
+      if (this.stepCooldown > 0) this.stepCooldown = Math.max(0, this.stepCooldown - dt);
+      this.rhythmTimer += dt;
+      this.sweatTimer += dt;
+
+      // --- SPECIAL MODE: FALLING ---
+      if (this.mode === 'FALLING') {
+        this.fallVelY += 340 * dt;
+        this.fallY += this.fallVelY * dt;
+        this.fallSpin += dt * 14;
+        return;
+      }
+
+      // --- SPECIAL MODE: LUCKY BALLOON RIDE ---
+      if (this.mode === 'BALLOON') {
+        const climbRate = 4.5 * dt;
+        this.bodyFloor += climbRate;
+        this.leftFloor = Math.floor(this.bodyFloor);
+        this.rightFloor = Math.floor(this.bodyFloor);
+        this.baseFloor = Math.floor(this.bodyFloor);
+        this.balance = 0;
+        this.slipping = false;
+        if (this.bodyFloor >= this.balloonTargetFloor || this.bodyFloor >= building.totalFloors) {
+          this.bodyFloor = Math.min(building.totalFloors, Math.floor(this.bodyFloor));
+          this.baseFloor = this.bodyFloor;
+          this.leftFloor = this.bodyFloor;
+          this.rightFloor = this.bodyFloor;
+          // Ensure we land on a valid column!
+          if (!building.hasWindow(this.baseFloor, this.col)) {
+            this.col = this.findNearestValidCol(building, this.baseFloor, this.col);
+            this.visualX = this.colToX(this.col);
+          }
+          this.mode = 'CLIMB';
+          this.invulnTimer = 1.2;
+        }
+        if (this.baseFloor > this.highestFloor) {
+          const gained = this.baseFloor - this.highestFloor;
+          this.highestFloor = this.baseFloor;
+          onFloorGain(gained, true);
+        }
+        return;
+      }
+
+      // --- SPECIAL MODE: HELICOPTER CLEAR ---
+      if (this.mode === 'COPTER') {
+        return;
+      }
+
+      // Smooth horizontal visual interpolation
+      const targetX = this.colToX(this.col);
+      this.visualX += (targetX - this.visualX) * Math.min(1, dt * 18);
+      if (this.sidestepTimer > 0) this.sidestepTimer = Math.max(0, this.sidestepTimer - dt);
+
+      const L = input.leftHand;
+      const R = input.rightHand;
+      const LJust = input.leftJustPressed;
+      const RJust = input.rightJustPressed;
+
+      // --- SLIPPING / ONE-HAND DANGER STATE ---
+      if (this.slipping) {
+        this.slipTimer -= dt;
+        // Player MUST actively press the loose hand (or both hands!) to recover grip!
+        const grippingSafeHand = (this.looseHand === 'L' && R) || (this.looseHand === 'R' && L);
+        const grabbingLoose = (this.looseHand === 'L' && LJust) || (this.looseHand === 'R' && RJust) || (L && R);
+
+        if (grabbingLoose) {
+          // Recovered grip!
+          this.slipping = false;
+          this.looseHand = null;
+          this.leftState = 'BRACE';
+          this.rightState = 'BRACE';
+          this.balance *= 0.25;
+          this.sameHandStreak = 0;
+          this.sound.sfxRecover();
+          return;
+        }
+
+        // Letting go of BOTH hands while slipping accelerates fall!
+        if (!grippingSafeHand && this.slipTimer < 0.72) {
+          this.triggerFall(onFall);
+          return;
+        }
+
+        if (this.slipTimer <= 0) {
+          this.triggerFall(onFall);
+          return;
+        }
+        return;
+      }
+
+      // --- HORIZONTAL SIDESTEP (Dodge obstacles & navigate cutouts) ---
+      if (input.moveLeftJust && this.sidestepTimer <= 0) {
+        this.trySidestep(-1, building);
+      } else if (input.moveRightJust && this.sidestepTimer <= 0) {
+        this.trySidestep(1, building);
+      }
+
+      // --- CHECK SIMULTANEOUS BOTH-HANDS BRACE ---
+      if (L && R) {
+        this.bothHoldTimer += dt;
+      } else {
+        this.bothHoldTimer = 0;
+      }
+
+      // If both pressed together simultaneously (or held together > 140ms) -> BRACE!
+      const isBracingNow = (L && R) && (this.bothHoldTimer > 0.14 || (LJust && RJust));
+      this.bracing = isBracingNow;
+
+      if (isBracingNow) {
+        this.leftState = 'BRACE';
+        this.rightState = 'BRACE';
+        // Bracing centers both hands onto the higher gripped floor and heals balance
+        const settleFloor = Math.min(building.totalFloors, Math.max(this.leftFloor, this.rightFloor));
+        if (building.hasWindow(settleFloor, this.col)) {
+          this.baseFloor = settleFloor;
+          this.leftFloor = settleFloor;
+          this.rightFloor = settleFloor;
+        }
+        this.balance += (0 - this.balance) * Math.min(1, dt * 8);
+        this.sameHandStreak = 0;
+        this.oneHandHoldTime = 0;
+        if (LJust && RJust) this.sound.sfxBrace();
+      } else {
+        // --- INDEPENDENT LEFT HAND ACTION ---
+        if (LJust) {
+          this.actuateHand('L', building, onFloorGain, onFall);
+        } else if (RJust) {
+          this.actuateHand('R', building, onFloorGain, onFall);
+        }
+
+        // Continuous Hold Strain / Climb Progression while holding a single button
+        if (L && !R) {
+          this.leftState = 'REACH_UP';
+          this.rightState = 'HOLD';
+          this.leftReachProg = Math.min(1, this.leftReachProg + dt * 7.5 * this.climbSpeedMult);
+          this.oneHandHoldTime += dt;
+          // Holding ONLY left hand for too long tilts balance dangerously left
+          if (this.oneHandHoldTime > 0.55) {
+            this.balance -= dt * 0.85;
+            if (Math.floor(this.oneHandHoldTime * 6) % 2 === 0 && this.balance < -0.65) {
+              this.sound.sfxBalanceWarn();
+            }
+          }
+        } else if (R && !L) {
+          this.rightState = 'REACH_UP';
+          this.leftState = 'HOLD';
+          this.rightReachProg = Math.min(1, this.rightReachProg + dt * 7.5 * this.climbSpeedMult);
+          this.oneHandHoldTime += dt;
+          // Holding ONLY right hand for too long tilts balance dangerously right
+          if (this.oneHandHoldTime > 0.55) {
+            this.balance += dt * 0.85;
+            if (Math.floor(this.oneHandHoldTime * 6) % 2 === 0 && this.balance > 0.65) {
+              this.sound.sfxBalanceWarn();
+            }
+          }
+        } else if (!L && !R) {
+          // Neither hand pressed: hands rest on their current sills
+          this.oneHandHoldTime = 0;
+          this.leftState = this.sidestepTimer > 0 ? 'SIDE' : 'HOLD';
+          this.rightState = this.sidestepTimer > 0 ? 'SIDE' : 'HOLD';
+          this.leftReachProg = Math.max(0, this.leftReachProg - dt * 8);
+          this.rightReachProg = Math.max(0, this.rightReachProg - dt * 8);
+
+          // If off-balance and player completely lets go, balance decays slowly if small,
+          // or slips if dangerously tilted (> 0.82)
+          if (Math.abs(this.balance) > 0.82) {
+            this.enterSlip(this.balance < 0 ? 'R' : 'L');
+            return;
+          } else {
+            this.balance += (0 - this.balance) * Math.min(1, dt * 1.4);
+          }
+        }
+      }
+
+      // Check balance break threshold!
+      if (Math.abs(this.balance) >= 1.0) {
+        const weakHand = this.balance < 0 ? 'R' : 'L';
+        this.balance = Math.sign(this.balance) * 0.85;
+        this.enterSlip(weakHand);
+        return;
+      }
+
+      // Check if window underneath climber closed onto fingers!
+      this.checkWindowPinch(building, onFall);
+
+      // Smoothly move bodyFloor toward average of both hands
+      const targetBody = (this.leftFloor + this.rightFloor) * 0.5;
+      this.bodyFloor += (targetBody - this.bodyFloor) * Math.min(1, dt * 16);
+    }
+
+    /**
+     * Actuates Left ('L') or Right ('R') hand independently!
+     * Alternating L -> R -> L -> R hoists the climber up floor by floor.
+     */
+    actuateHand(hand, building, onFloorGain, onFall) {
+      if (this.baseFloor >= building.totalFloors) {
+        // On rooftop: reaching up triggers grab attempt for helicopter!
+        if (hand === 'L') { this.leftState = 'REACH_UP'; this.leftReachProg = 1; this.sound.sfxHandLeft(); }
+        else { this.rightState = 'REACH_UP'; this.rightReachProg = 1; this.sound.sfxHandRight(); }
+        return;
+      }
+
+      const isAlternating = (this.lastClimbedHand !== hand);
+
+      if (isAlternating) {
+        // Good alternating rhythm! Calculate speed bonus from timing
+        const goodRhythm = (this.rhythmTimer >= 0.08 && this.rhythmTimer <= 0.42);
+        this.climbSpeedMult = goodRhythm ? 1.35 : 1.0;
+        this.rhythmTimer = 0;
+        this.sameHandStreak = 0;
+        this.oneHandHoldTime = 0;
+
+        // Determine target floor for this hand
+        const nextFloor = Math.min(building.totalFloors, Math.max(this.leftFloor, this.rightFloor) + (this.leftFloor === this.rightFloor ? 1 : 0));
+
+        // Can this hand reach nextFloor? Check building wall & window open state!
+        if (nextFloor < building.totalFloors) {
+          if (!building.hasWindow(nextFloor, this.col)) {
+            // Cutout above! Cannot climb into empty sky!
+            this.bonkFlash = 0.25;
+            this.sound.sfxBonkGlass();
+            return;
+          }
+          const win = building.getWindow(nextFloor, this.col);
+          if (win && win.state === 3) {
+            // Window is CLOSED! Hand bonks off glass!
+            this.bonkFlash = 0.28;
+            this.sound.sfxBonkGlass();
+            return;
+          }
+        }
+
+        // Advance the chosen hand!
+        if (hand === 'L') {
+          if (this.leftFloor <= this.rightFloor) {
+            this.leftFloor = Math.min(building.totalFloors, this.rightFloor + (this.leftFloor === this.rightFloor ? 1 : 0));
+          }
+          this.leftState = 'REACH_UP';
+          this.leftReachProg = 0.4;
+          this.sound.sfxHandLeft();
+          // Slight natural sway left while pulling, immediately compensated by R
+          this.balance = Math.max(-0.55, this.balance - 0.14);
+        } else {
+          if (this.rightFloor <= this.leftFloor) {
+            this.rightFloor = Math.min(building.totalFloors, this.leftFloor + (this.leftFloor === this.rightFloor ? 1 : 0));
+          }
+          this.rightState = 'REACH_UP';
+          this.rightReachProg = 0.4;
+          this.sound.sfxHandRight();
+          this.balance = Math.min(0.55, this.balance + 0.14);
+        }
+
+        this.lastClimbedHand = hand;
+        // Pull balance back toward center on smooth alternation
+        this.balance *= 0.65;
+
+        const newBase = Math.min(this.leftFloor, this.rightFloor);
+        if (newBase > this.baseFloor) {
+          this.baseFloor = newBase;
+          this.sound.sfxClimbStep(goodRhythm);
+          if (this.baseFloor > this.highestFloor) {
+            const gained = this.baseFloor - this.highestFloor;
+            this.highestFloor = this.baseFloor;
+            onFloorGain(gained, false);
+          }
+        }
+      } else {
+        // SAME HAND pressed repeatedly without alternating -> BALANCE LOSS!
+        this.sameHandStreak++;
+        const tiltDelta = (hand === 'L' ? -1 : 1) * (0.32 + this.sameHandStreak * 0.12);
+        this.balance += tiltDelta;
+        this.sound.sfxBalanceWarn();
+
+        if (hand === 'L') { this.leftState = 'REACH_UP'; this.leftReachProg = 1; }
+        else { this.rightState = 'REACH_UP'; this.rightReachProg = 1; }
+
+        if (this.sameHandStreak >= 3 || Math.abs(this.balance) >= 0.98) {
+          this.enterSlip(hand === 'L' ? 'R' : 'L');
+        }
+      }
+    }
+
+    trySidestep(dir, building) {
+      const targetCol = this.col + dir;
+      if (targetCol < 0 || targetCol >= NUM_COLS) return;
+
+      const checkFloor = Math.min(building.totalFloors, Math.max(0, Math.round(this.bodyFloor)));
+      // On rooftop (totalFloors), you can walk across any column whose floor-1 exists
+      const canMove = (checkFloor >= building.totalFloors)
+        ? building.hasWindow(building.totalFloors - 1, targetCol)
+        : building.hasWindow(checkFloor, targetCol);
+
+      if (!canMove) {
+        this.sound.sfxBonkGlass();
+        return;
+      }
+
+      // Check if target window is completely closed (can still pass if standing on sill, unless both hands blocked)
+      const targetWin = building.getWindow(checkFloor, targetCol);
+      if (targetWin && targetWin.state === 3 && checkFloor < building.totalFloors) {
+        this.bonkFlash = 0.2;
+        this.sound.sfxBonkGlass();
+        return;
+      }
+
+      this.col = targetCol;
+      this.sidestepDir = dir;
+      this.sidestepTimer = 0.16;
+      // Align both hands cleanly onto the sill when sidestepping
+      this.leftFloor = checkFloor;
+      this.rightFloor = checkFloor;
+      this.baseFloor = checkFloor;
+      this.balance *= 0.5;
+      this.sound.sfxSidestep();
+    }
+
+    checkWindowPinch(building, onFall) {
+      if (this.invulnTimer > 0 || this.baseFloor >= building.totalFloors || this.baseFloor <= 1) return;
+
+      const upperFloor = Math.max(this.leftFloor, this.rightFloor);
+      const win = building.getWindow(upperFloor, this.col);
+      if (win && win.state === 3) {
+        // Window shut on our gripping fingers!
+        if (this.bracing) {
+          // Bracing slides you down 1 floor safely instead of instant fall
+          if (this.baseFloor > 1 && building.hasWindow(this.baseFloor - 1, this.col)) {
+            this.baseFloor--;
+            this.leftFloor = this.baseFloor;
+            this.rightFloor = this.baseFloor;
+            this.invulnTimer = 0.5;
+            this.sound.sfxSlip();
+          }
+        } else {
+          // Knocks 1 hand loose!
+          const loose = this.leftFloor >= this.rightFloor ? 'L' : 'R';
+          if (this.baseFloor > 1 && building.hasWindow(this.baseFloor - 1, this.col)) {
+            this.baseFloor--;
+            this.leftFloor = this.baseFloor;
+            this.rightFloor = this.baseFloor;
+          }
+          this.enterSlip(loose);
+        }
+      }
+    }
+
+    hitByObstacle(severity, building, onFall) {
+      if (this.invulnTimer > 0 || this.mode !== 'CLIMB') return false;
+
+      if (severity === 'LIGHT' || (severity === 'MEDIUM' && this.bracing)) {
+        // Knock one hand loose -> chance to save yourself!
+        if (this.slipping) {
+          this.triggerFall(onFall);
+        } else {
+          this.enterSlip(Math.random() < 0.5 ? 'L' : 'R');
+          this.invulnTimer = 0.55;
+        }
+        return true;
+      } else {
+        // Heavy hit -> knocked off the building!
+        this.triggerFall(onFall);
+        return true;
+      }
+    }
+
+    enterSlip(looseHand) {
+      if (this.slipping || this.mode !== 'CLIMB') return;
+      this.slipping = true;
+      this.looseHand = looseHand;
+      this.slipTimer = 1.05; // ~1 second to grab back on!
+      this.leftState = looseHand === 'L' ? 'LOOSE' : 'HOLD';
+      this.rightState = looseHand === 'R' ? 'LOOSE' : 'HOLD';
+      this.sound.sfxSlip();
+    }
+
+    triggerFall(onFall) {
+      if (this.mode === 'FALLING') return;
+      this.mode = 'FALLING';
+      this.slipping = false;
+      this.fallX = this.visualX;
+      this.fallVelY = -65; // Small upward knockback pop before tumbling down!
+      this.fallSpin = 0;
+      this.sound.sfxFall();
+      onFall();
+    }
+
+    findNearestValidCol(building, floor, prefCol) {
+      for (let d = 0; d < NUM_COLS; d++) {
+        if (building.hasWindow(floor, prefCol - d)) return prefCol - d;
+        if (building.hasWindow(floor, prefCol + d)) return prefCol + d;
+      }
+      return 2;
+    }
+
+    /**
+     * Authentic 1980s Green Jumpsuit Climber Pixel Renderer
+     * Draws head, torso, independent left/right arms & legs reflecting real-time state!
+     */
+    draw(ctx, cameraFloor, tick) {
+      // Invulnerability blink
+      if (this.invulnTimer > 0 && Math.floor(tick / 4) % 2 === 0 && this.mode === 'CLIMB') {
+        return;
+      }
+
+      const cx = this.mode === 'FALLING' ? Math.round(this.fallX) : Math.round(this.visualX);
+      const cy = this.mode === 'FALLING'
+        ? Math.round(this.fallY)
+        : Math.round(this.getWorldY(this.bodyFloor, cameraFloor));
+
+      const lean = Math.round(this.balance * 3); // Visual body lean from balance!
+
+      const GREEN = '#00DC24';
+      const GREEN_DARK = '#009C18';
+      const HEAD = '#F07810';
+      const SKIN = '#FFB868';
+      const BOOT = '#F8C818';
+
+      if (this.mode === 'FALLING') {
+        // Tumbling pixel animation!
+        ctx.save();
+        ctx.translate(cx, cy - 8);
+        const angle = Math.floor(this.fallSpin) * (Math.PI / 2);
+        ctx.rotate(angle);
+        // Head
+        ctx.fillStyle = HEAD;
+        ctx.fillRect(-2, -9, 5, 4);
+        // Flailing limbs
+        ctx.fillStyle = GREEN;
+        ctx.fillRect(-3, -5, 6, 7);
+        ctx.fillRect(-8, -7, 5, 2);
+        ctx.fillRect(3, -7, 5, 2);
+        ctx.fillRect(-6, 2, 3, 6);
+        ctx.fillRect(3, 2, 3, 6);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(-9, -8, 2, 2);
+        ctx.fillRect(7, -8, 2, 2);
+        ctx.fillRect(-7, 7, 3, 2);
+        ctx.fillRect(4, 7, 3, 2);
+        ctx.restore();
+        return;
+      }
+
+      const bodyX = cx + lean;
+      const bodyY = cy - 9;
+
+      // Determine exact arm heights based on independent left/right hand states!
+      let leftArmUp = (this.leftFloor > this.rightFloor) || this.leftState === 'REACH_UP' || this.mode === 'BALLOON' || this.mode === 'COPTER';
+      let rightArmUp = (this.rightFloor > this.leftFloor) || this.rightState === 'REACH_UP' || this.mode === 'COPTER';
+
+      // --- LEGS ---
+      ctx.fillStyle = GREEN;
+      if (this.slipping) {
+        // Dangling frantic legs!
+        const kick = Math.floor(tick / 4) % 2;
+        ctx.fillRect(bodyX - 4, bodyY + 6, 3, 6 + kick);
+        ctx.fillRect(bodyX + 1, bodyY + 6, 3, 7 - kick);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 5, bodyY + 12 + kick, 3, 2);
+        ctx.fillRect(bodyX + 2, bodyY + 13 - kick, 3, 2);
+      } else if (this.bracing) {
+        // Tucked defensive stance
+        ctx.fillRect(bodyX - 5, bodyY + 5, 4, 5);
+        ctx.fillRect(bodyX + 1, bodyY + 5, 4, 5);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 6, bodyY + 9, 4, 2);
+        ctx.fillRect(bodyX + 2, bodyY + 9, 4, 2);
+      } else {
+        // Alternating stepping legs matched to arm stride!
+        const leftLegUp = rightArmUp && !leftArmUp;
+        const rightLegUp = leftArmUp && !rightArmUp;
+
+        // Left leg
+        ctx.fillRect(bodyX - 4, bodyY + 6, 3, leftLegUp ? 4 : 6);
+        if (leftLegUp) ctx.fillRect(bodyX - 6, bodyY + 8, 2, 2);
+        // Right leg
+        ctx.fillRect(bodyX + 1, bodyY + 6, 3, rightLegUp ? 4 : 6);
+        if (rightLegUp) ctx.fillRect(bodyX + 4, bodyY + 8, 2, 2);
+
+        // Boots
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - (leftLegUp ? 7 : 5), bodyY + (leftLegUp ? 10 : 12), 4, 2);
+        ctx.fillRect(bodyX + (rightLegUp ? 3 : 1), bodyY + (rightLegUp ? 10 : 12), 4, 2);
+      }
+
+      // --- TORSO ---
+      ctx.fillStyle = GREEN;
+      ctx.fillRect(bodyX - 3, bodyY, 6, 7);
+      ctx.fillStyle = GREEN_DARK;
+      ctx.fillRect(bodyX - 1, bodyY + 2, 2, 4); // Back seam detail
+
+      // --- HEAD ---
+      const headY = this.bracing ? bodyY - 2 : bodyY - 4;
+      ctx.fillStyle = HEAD;
+      ctx.fillRect(bodyX - 2, headY, 5, 4);
+      ctx.fillStyle = SKIN;
+      ctx.fillRect(bodyX - 1, headY + 2, 3, 1);
+
+      // --- LEFT ARM (INDEPENDENT!) ---
+      ctx.fillStyle = GREEN;
+      if (this.slipping && this.looseHand === 'L') {
+        // Flailing loose left arm!
+        const flail = Math.floor(tick / 3) % 2 === 0 ? 2 : 5;
+        ctx.fillRect(bodyX - 8, bodyY + flail, 5, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 9, bodyY + flail, 2, 2);
+      } else if (this.bracing) {
+        ctx.fillRect(bodyX - 6, bodyY - 1, 3, 3);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 7, bodyY - 2, 2, 2);
+      } else if (leftArmUp) {
+        const ext = Math.round(this.leftReachProg * 3);
+        ctx.fillRect(bodyX - 5, bodyY - 4 - ext, 2, 6 + ext);
+        ctx.fillRect(bodyX - 4, bodyY, 2, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 6, bodyY - 6 - ext, 3, 2);
+      } else {
+        // Holding current sill
+        ctx.fillRect(bodyX - 6, bodyY, 3, 2);
+        ctx.fillRect(bodyX - 7, bodyY - 1, 2, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX - 8, bodyY - 2, 2, 2);
+      }
+
+      // --- RIGHT ARM (INDEPENDENT!) ---
+      ctx.fillStyle = GREEN;
+      if (this.slipping && this.looseHand === 'R') {
+        // Flailing loose right arm!
+        const flail = Math.floor(tick / 3) % 2 === 0 ? 5 : 2;
+        ctx.fillRect(bodyX + 3, bodyY + flail, 5, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX + 7, bodyY + flail, 2, 2);
+      } else if (this.bracing) {
+        ctx.fillRect(bodyX + 3, bodyY - 1, 3, 3);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX + 5, bodyY - 2, 2, 2);
+      } else if (rightArmUp) {
+        const ext = Math.round(this.rightReachProg * 3);
+        ctx.fillRect(bodyX + 3, bodyY - 4 - ext, 2, 6 + ext);
+        ctx.fillRect(bodyX + 2, bodyY, 2, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX + 3, bodyY - 6 - ext, 3, 2);
+      } else {
+        // Holding current sill
+        ctx.fillRect(bodyX + 3, bodyY, 3, 2);
+        ctx.fillRect(bodyX + 5, bodyY - 1, 2, 2);
+        ctx.fillStyle = BOOT;
+        ctx.fillRect(bodyX + 6, bodyY - 2, 2, 2);
+      }
+
+      // --- VISUAL INDICATORS (SWEAT / DANGER ! / GLASS BONK) ---
+      if (this.slipping) {
+        if (Math.floor(tick / 5) % 2 === 0) {
+          drawPixelText(ctx, '!', bodyX - 2, bodyY - 16, '#FF2020', 1);
+        }
+      } else if (Math.abs(this.balance) > 0.6) {
+        // Sweat drop warning when off-balance!
+        if (Math.floor(tick / 6) % 2 === 0) {
+          ctx.fillStyle = '#5CE6FF';
+          const sx = this.balance < 0 ? bodyX - 8 : bodyX + 6;
+          ctx.fillRect(sx, bodyY - 6, 2, 3);
+        }
+      }
+
+      if (this.bonkFlash > 0) {
+        ctx.fillStyle = '#FFFF40';
+        ctx.fillRect(bodyX - 5, bodyY - 10, 2, 2);
+        ctx.fillRect(bodyX + 3, bodyY - 10, 2, 2);
+        ctx.fillRect(bodyX - 1, bodyY - 12, 2, 2);
+      }
+    }
+  }
+
+  /* ==========================================================================
+     7. OBSTACLES & ENEMIES MANAGER (ALL ORIGINAL ARCADE HAZARDS + BALLOON + COPTER)
+     ========================================================================== */
+  class ObstacleManager {
+    constructor(sound) {
+      this.sound = sound;
+      this.reset();
+    }
+
+    reset() {
+      this.residents = [];
+      this.projectiles = [];   // Pots, Buckets, Girders, Dumbbells, Eggs
+      this.birds = [];
+      this.kongs = [];
+      this.signs = [];
+      this.balloons = [];
+      this.popups = [];        // Floating score popups (+1000 etc)
+      this.copter = null;
+
+      this.residentTimer = 2.0;
+      this.birdTimer = 7.0;
+      this.girderTimer = 6.5;
+      this.balloonTimer = 14.0;
+      this.copterSoundTimer = 0;
+    }
+
+    initForBuilding(building) {
+      this.reset();
+      // Spawn King Kongs from building blueprint
+      for (const ks of building.kongSpawns) {
+        this.kongs.push({
+          floor: ks.floor,
+          colStart: ks.colStart,
+          punchSide: ks.punchSide,
+          timer: Math.random() * 2,
+          punching: false,
+          punchProg: 0
+        });
+      }
+      // Spawn Flashing Neon Signs
+      for (const ss of building.signSpawns) {
+        this.signs.push({
+          floor: ss.floor,
+          colStart: ss.colStart,
+          colSpan: ss.colSpan,
+          sparkTimer: 0,
+          electrified: false
+        });
+      }
+      // Prepare Rooftop Rescue Helicopter
+      this.copter = {
+        x: BLDG_X + BLDG_W / 2,
+        yOffset: 28,
+        dir: 1,
+        speed: 36,
+        rotorFrame: 0,
+        active: false,
+        carrying: false,
+        ascendY: 0
+      };
+    }
+
+    spawnPopup(x, y, text, color = '#FFE020') {
+      this.popups.push({ x, y, text, color, life: 1.1 });
+    }
+
+    update(dt, building, climber, cameraFloor, stageNum, onHit, onScore, onCopterGrab) {
+      const diff = stageNum + climber.bodyFloor / building.totalFloors;
+
+      // 1. SPAWN MAD RESIDENTS IN WINDOWS ABOVE PLAYER
+      this.residentTimer -= dt;
+      if (this.residentTimer <= 0 && climber.mode === 'CLIMB' && climber.bodyFloor < building.totalFloors - 3) {
+        this.spawnResident(building, climber, stageNum);
+        this.residentTimer = Math.max(1.05, 3.0 - diff * 0.34) + Math.random() * 1.1;
+      }
+
+      // 2. SPAWN SHIRAKE-DORI BIRD
+      this.birdTimer -= dt;
+      if (this.birdTimer <= 0 && climber.bodyFloor >= 4 && climber.bodyFloor < building.totalFloors - 2) {
+        this.spawnBird(cameraFloor, climber);
+        this.birdTimer = Math.max(5.5, 11.5 - stageNum * 1.2) + Math.random() * 4;
+      }
+
+      // 3. SPAWN FALLING IRON GIRDERS / DUMBBELLS (Stage 2+, or upper Stage 1!)
+      this.girderTimer -= dt;
+      if (this.girderTimer <= 0 && (stageNum >= 2 || climber.bodyFloor > 16) && climber.bodyFloor < building.totalFloors - 4) {
+        this.spawnHeavyHazard(building, climber, cameraFloor, stageNum);
+        this.girderTimer = Math.max(2.6, 6.2 - stageNum * 0.7) + Math.random() * 2.5;
+      }
+
+      // 4. SPAWN LUCKY PINK BALLOON (Helpful iconic gimmick from IMG_7636!)
+      this.balloonTimer -= dt;
+      if (this.balloonTimer <= 0 && climber.bodyFloor >= 5 && climber.bodyFloor < building.totalFloors - 10) {
+        this.spawnBalloon(cameraFloor, climber);
+        this.balloonTimer = 17 + Math.random() * 10;
+      }
+
+      // --- UPDATE RESIDENTS ---
+      for (let i = this.residents.length - 1; i >= 0; i--) {
+        const res = this.residents[i];
+        res.timer += dt;
+        const win = building.getWindow(res.floor, res.col);
+
+        if (res.phase === 'APPEAR') {
+          if (res.timer >= 0.75) {
+            res.phase = 'THROW';
+            res.timer = 0;
+            // Drop flowerpot or bucket!
+            const wx = BLDG_X + PILLAR_W + res.col * COL_W + Math.floor(WIN_W / 2);
+            const wy = 232 - (res.floor - cameraFloor) * FLOOR_H - 6;
+            const kind = Math.random() < 0.72 ? 'POT' : 'BUCKET';
+            this.projectiles.push({
+              kind,
+              x: wx,
+              floor: res.floor + 0.2,
+              vx: (Math.random() - 0.5) * (stageNum >= 2 ? 12 : 4),
+              vFloor: -2.4 - stageNum * 0.25,
+              rot: 0,
+              severity: kind === 'POT' ? 'MEDIUM' : 'LIGHT'
+            });
+            this.sound.sfxDropItem();
+          }
+        } else if (res.phase === 'THROW') {
+          // If climber climbs directly into resident's window, resident SHOVES them!
+          if (climber.mode === 'CLIMB' && climber.col === res.col && Math.abs(climber.bodyFloor - res.floor) < 0.65) {
+            onHit('HEAVY');
+          }
+          if (res.timer >= 0.75) {
+            if (win) win.resident = null;
+            this.residents.splice(i, 1);
+          }
+        }
+      }
+
+      // --- UPDATE PROJECTILES (Pots, Buckets, Girders, Dumbbells, Eggs) ---
+      const climberX = climber.visualX;
+      const climberY = climber.getWorldY(climber.bodyFloor, cameraFloor) - 7;
+
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const p = this.projectiles[i];
+        p.vFloor -= 3.6 * dt; // Gravity in floor units/sec^2
+        p.vFloor = Math.max(-7.2, p.vFloor);
+        p.floor += p.vFloor * dt;
+        p.x += p.vx * dt;
+        p.rot += dt * 7;
+
+        const py = 232 - (p.floor - cameraFloor) * FLOOR_H;
+
+        // Collision check with climber
+        if (climber.mode === 'CLIMB') {
+          const hitW = p.kind === 'GIRDER' ? 11 : 7;
+          const hitH = p.kind === 'GIRDER' ? 5 : 7;
+          if (Math.abs(p.x - climberX) < hitW && Math.abs(py - climberY) < hitH) {
+            if (onHit(p.severity)) {
+              this.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+        }
+
+        // Remove if below visible screen
+        if (py > SCREEN_H + 24) {
+          this.projectiles.splice(i, 1);
+        }
+      }
+
+      // --- UPDATE SHIRAKE-DORI BIRDS ---
+      for (let i = this.birds.length - 1; i >= 0; i--) {
+        const b = this.birds[i];
+        b.x += b.vx * dt;
+        b.wingTimer += dt;
+        b.dropTimer -= dt;
+
+        // Drop eggs near climber's column!
+        if (b.dropTimer <= 0 && b.dropsLeft > 0 && b.x > BLDG_X + 6 && b.x < BLDG_X + BLDG_W - 6) {
+          const distToClimber = Math.abs(b.x - climberX);
+          if (distToClimber < 28 || Math.random() < 0.08) {
+            this.projectiles.push({
+              kind: 'EGG',
+              x: b.x,
+              floor: b.floor,
+              vx: 0,
+              vFloor: -3.0,
+              rot: 0,
+              severity: 'LIGHT'
+            });
+            b.dropsLeft--;
+            b.dropTimer = 0.85;
+            this.sound.sfxDropItem();
+          }
+        }
+
+        // Direct bird contact knocks balance / hand loose
+        const by = 232 - (b.floor - cameraFloor) * FLOOR_H;
+        if (climber.mode === 'CLIMB' && Math.abs(b.x - climberX) < 10 && Math.abs(by - climberY) < 8) {
+          onHit('LIGHT');
+        }
+
+        if (b.x < -30 || b.x > SCREEN_W + 30) {
+          this.birds.splice(i, 1);
+        }
+      }
+
+      // --- UPDATE KING KONGS ---
+      for (const k of this.kongs) {
+        const ky = 232 - (k.floor - cameraFloor) * FLOOR_H;
+        if (ky < -40 || ky > SCREEN_H + 40) continue;
+
+        k.timer += dt;
+        const cycle = k.timer % 2.4;
+        const wasPunching = k.punching;
+        k.punching = (cycle > 1.55 && cycle < 2.15);
+
+        if (k.punching && !wasPunching) {
+          this.sound.sfxKongPunch();
+        }
+
+        if (k.punching && climber.mode === 'CLIMB') {
+          const punchCol = k.punchSide === 'LEFT' ? k.colStart - 1 : k.colStart + 2;
+          if (climber.col === punchCol && Math.abs(climber.bodyFloor - (k.floor + 0.5)) < 1.1) {
+            onHit('HEAVY');
+          }
+        }
+      }
+
+      // --- UPDATE ELECTRIC NEON SIGNS ---
+      for (const s of this.signs) {
+        const sy = 232 - (s.floor - cameraFloor) * FLOOR_H;
+        if (sy < -30 || sy > SCREEN_H + 30) continue;
+
+        s.sparkTimer += dt;
+        const cycle = s.sparkTimer % 3.0;
+        const wasElec = s.electrified;
+        s.electrified = (cycle > 2.0);
+        if (s.electrified && !wasElec && Math.abs(climber.bodyFloor - s.floor) < 5) {
+          this.sound.sfxSpark();
+        }
+
+        // Electrified edges shock climber if clinging right beside the sign!
+        if (s.electrified && climber.mode === 'CLIMB') {
+          const nearLeft = climber.col === s.colStart - 1;
+          const nearRight = climber.col === s.colStart + s.colSpan;
+          if ((nearLeft || nearRight) && Math.abs(climber.bodyFloor - s.floor) < 0.85) {
+            onHit('MEDIUM');
+          }
+        }
+      }
+
+      // --- UPDATE LUCKY PINK BALLOONS ---
+      for (let i = this.balloons.length - 1; i >= 0; i--) {
+        const bl = this.balloons[i];
+        bl.floor += 1.65 * dt;
+        bl.phase += dt * 3;
+        const bx = bl.baseX + Math.sin(bl.phase) * 8;
+        const by = 232 - (bl.floor - cameraFloor) * FLOOR_H;
+
+        // Grab balloon if climber touches its string/body!
+        if (climber.mode === 'CLIMB' && Math.abs(bx - climberX) < 12 && Math.abs(by - (climberY - 6)) < 14) {
+          climber.mode = 'BALLOON';
+          climber.balloonTargetFloor = Math.min(building.totalFloors - 1, Math.floor(climber.bodyFloor) + 8);
+          this.sound.sfxBalloon();
+          onScore(1000);
+          this.spawnPopup(bx, by - 10, '1000', '#FF66E0');
+          this.balloons.splice(i, 1);
+          continue;
+        }
+
+        if (by < -40) {
+          this.balloons.splice(i, 1);
+        }
+      }
+
+      // --- UPDATE ROOFTOP RESCUE HELICOPTER ---
+      if (this.copter && climber.bodyFloor >= building.totalFloors - 9) {
+        this.copter.active = true;
+        this.copter.rotorFrame += dt * 24;
+        this.copterSoundTimer -= dt;
+        if (this.copterSoundTimer <= 0) {
+          this.sound.sfxCopterTick();
+          this.copterSoundTimer = 0.14;
+        }
+
+        if (!this.copter.carrying) {
+          this.copter.x += this.copter.dir * this.copter.speed * dt;
+          if (this.copter.x < BLDG_X + 24) { this.copter.x = BLDG_X + 24; this.copter.dir = 1; }
+          if (this.copter.x > BLDG_X + BLDG_W - 24) { this.copter.x = BLDG_X + BLDG_W - 24; this.copter.dir = -1; }
+
+          // Check if climber is on the roof and reaches up to grab helicopter skid!
+          if (climber.mode === 'CLIMB' && climber.baseFloor >= building.totalFloors) {
+            const reaching = (climber.leftState === 'REACH_UP' || climber.rightState === 'REACH_UP');
+            if (reaching && Math.abs(this.copter.x - climber.visualX) < 18) {
+              this.copter.carrying = true;
+              climber.mode = 'COPTER';
+              onCopterGrab();
+            }
+          }
+        } else {
+          // Fly away upward carrying the climber!
+          this.copter.ascendY += 54 * dt;
+          this.copter.x += 12 * dt;
+        }
+      }
+
+      // --- UPDATE SCORE POPUPS ---
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const pp = this.popups[i];
+        pp.y -= 18 * dt;
+        pp.life -= dt;
+        if (pp.life <= 0) this.popups.splice(i, 1);
+      }
+    }
+
+    spawnResident(building, climber, stageNum) {
+      const targetFloor = Math.min(building.totalFloors - 2, Math.floor(climber.bodyFloor) + 4 + Math.floor(Math.random() * 5));
+      if (targetFloor < 3) return;
+
+      // Prefer columns near the climber so the player has to actively dodge!
+      const candidateCols = [];
+      for (let c = 0; c < NUM_COLS; c++) {
+        const w = building.getWindow(targetFloor, c);
+        if (w && w.state === 0 && !w.resident) {
+          candidateCols.push(c);
+        }
+      }
+      if (candidateCols.length === 0) return;
+
+      // 65% bias toward climber's column or adjacent column
+      let chosenCol = candidateCols[Math.floor(Math.random() * candidateCols.length)];
+      if (Math.random() < 0.65) {
+        candidateCols.sort((a, b) => Math.abs(a - climber.col) - Math.abs(b - climber.col));
+        chosenCol = candidateCols[Math.min(candidateCols.length - 1, Math.floor(Math.random() * 2))];
+      }
+
+      const w = building.getWindow(targetFloor, chosenCol);
+      const res = { floor: targetFloor, col: chosenCol, phase: 'APPEAR', timer: 0 };
+      w.resident = res;
+      this.residents.push(res);
+    }
+
+    spawnBird(cameraFloor, climber) {
+      const fromLeft = Math.random() < 0.5;
+      const birdFloor = climber.bodyFloor + 6 + Math.random() * 3;
+      this.birds.push({
+        x: fromLeft ? BLDG_X - 18 : BLDG_X + BLDG_W + 18,
+        floor: birdFloor,
+        vx: (fromLeft ? 1 : -1) * (36 + Math.random() * 14),
+        wingTimer: 0,
+        dropTimer: 0.4,
+        dropsLeft: 2
+      });
+      this.sound.sfxBirdCall();
+    }
+
+    spawnHeavyHazard(building, climber, cameraFloor, stageNum) {
+      const isGirder = Math.random() < 0.6;
+      const spawnCol = Math.max(0, Math.min(NUM_COLS - 1, climber.col + Math.floor(Math.random() * 3) - 1));
+      const sx = BLDG_X + PILLAR_W + spawnCol * COL_W + Math.floor(WIN_W / 2);
+      this.projectiles.push({
+        kind: isGirder ? 'GIRDER' : 'DUMBBELL',
+        x: sx,
+        floor: climber.bodyFloor + 11,
+        vx: (Math.random() - 0.5) * (isGirder ? 22 : 16),
+        vFloor: -2.0 - stageNum * 0.22,
+        rot: 0,
+        severity: 'HEAVY'
+      });
+      this.sound.sfxDropItem();
+    }
+
+    spawnBalloon(cameraFloor, climber) {
+      const col = Math.floor(Math.random() * NUM_COLS);
+      this.balloons.push({
+        baseX: BLDG_X + PILLAR_W + col * COL_W + Math.floor(WIN_W / 2),
+        floor: Math.max(1, cameraFloor - 1),
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    draw(ctx, building, climber, cameraFloor, tick) {
+      // 1. Draw Residents inside windows
+      for (const res of this.residents) {
+        const rx = BLDG_X + PILLAR_W + res.col * COL_W + 3;
+        const ry = Math.round(232 - (res.floor - cameraFloor) * FLOOR_H) - 11;
+        if (ry < -16 || ry > SCREEN_H + 16) continue;
+        const spr = (res.phase === 'THROW' || Math.floor(tick / 8) % 2 === 0) ? SPR_RESIDENT_2 : SPR_RESIDENT_1;
+        drawSpriteGrid(ctx, spr, PAL_RESIDENT, rx, ry);
+      }
+
+      // 2. Draw Electric Neon Signs (CRAZY CLIMBER marquee!)
+      for (const s of this.signs) {
+        const sx = BLDG_X + PILLAR_W + s.colStart * COL_W - 2;
+        const sy = Math.round(232 - (s.floor - cameraFloor) * FLOOR_H) - 15;
+        if (sy < -24 || sy > SCREEN_H + 24) continue;
+        const sw = s.colSpan * COL_W + 2;
+        const sh = 17;
+
+        // Flashing arcade marquee border
+        ctx.fillStyle = s.electrified && Math.floor(tick / 2) % 2 === 0 ? '#5CE6FF' : '#FFE020';
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.fillStyle = '#D82020';
+        ctx.fillRect(sx + 2, sy + 2, sw - 4, sh - 4);
+        ctx.fillStyle = '#FFF2B0';
+        ctx.fillRect(sx + 3, sy + 3, sw - 6, sh - 6);
+
+        // Text inside sign
+        drawPixelText(ctx, 'CRAZY', sx + sw / 2, sy + 4, '#C81010', 1, 'center');
+        drawPixelText(ctx, 'CLIMB', sx + sw / 2, sy + 10, '#0820C8', 1, 'center');
+
+        // Sparks on edges when electrified!
+        if (s.electrified) {
+          ctx.fillStyle = Math.floor(tick / 2) % 2 === 0 ? '#FFFFFF' : '#00FFFF';
+          ctx.fillRect(sx - 4, sy + 4 + (tick % 7), 4, 2);
+          ctx.fillRect(sx + sw, sy + 4 + ((tick + 3) % 7), 4, 2);
+        }
+      }
+
+      // 3. Draw King Kongs!
+      for (const k of this.kongs) {
+        const kx = BLDG_X + PILLAR_W + k.colStart * COL_W + 10;
+        const ky = Math.round(232 - (k.floor - cameraFloor) * FLOOR_H) - 16;
+        if (ky < -30 || ky > SCREEN_H + 30) continue;
+
+        const flip = (k.punchSide === 'RIGHT');
+        if (k.punching) {
+          const offsetX = flip ? 4 : -6;
+          drawSpriteGrid(ctx, SPR_KONG_PUNCH_L, PAL_KONG, kx + offsetX, ky, flip);
+        } else {
+          // Chest beat bounce
+          const bounce = Math.floor(tick / 10) % 2;
+          drawSpriteGrid(ctx, SPR_KONG_IDLE, PAL_KONG, kx, ky - bounce, flip);
+        }
+      }
+
+      // 4. Draw Lucky Pink Balloons (Floating or carrying climber!)
+      for (const bl of this.balloons) {
+        const bx = Math.round(bl.baseX + Math.sin(bl.phase) * 8);
+        const by = Math.round(232 - (bl.floor - cameraFloor) * FLOOR_H) - 16;
+        this.drawBalloonSprite(ctx, bx, by);
+      }
+      if (climber.mode === 'BALLOON') {
+        const bx = Math.round(climber.visualX);
+        const by = Math.round(climber.getWorldY(climber.bodyFloor, cameraFloor)) - 34;
+        this.drawBalloonSprite(ctx, bx, by);
+      }
+
+      // 5. Draw Falling Projectiles
+      for (const p of this.projectiles) {
+        const px = Math.round(p.x);
+        const py = Math.round(232 - (p.floor - cameraFloor) * FLOOR_H);
+        if (p.kind === 'POT') {
+          drawSpriteGrid(ctx, SPR_POT, PAL_POT, px - 5, py - 5, Math.floor(p.rot) % 2 === 0);
+        } else if (p.kind === 'BUCKET') {
+          drawSpriteGrid(ctx, SPR_BUCKET, PAL_BUCKET, px - 5, py - 4);
+        } else if (p.kind === 'DUMBBELL') {
+          drawSpriteGrid(ctx, SPR_DUMBBELL, PAL_DUMBBELL, px - 6, py - 3);
+        } else if (p.kind === 'GIRDER') {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(Math.sin(p.rot * 0.7) * 0.45);
+          drawSpriteGrid(ctx, SPR_GIRDER, PAL_GIRDER, -9, -2);
+          ctx.restore();
+        } else if (p.kind === 'EGG') {
+          drawSpriteGrid(ctx, SPR_EGG, PAL_EGG, px - 3, py - 2);
+        }
+      }
+
+      // 6. Draw Shirake-dori Birds
+      for (const b of this.birds) {
+        const bx = Math.round(b.x);
+        const by = Math.round(232 - (b.floor - cameraFloor) * FLOOR_H) - 6;
+        const spr = Math.floor(b.wingTimer * 7) % 2 === 0 ? SPR_BIRD_UP : SPR_BIRD_DOWN;
+        drawSpriteGrid(ctx, spr, PAL_BIRD, bx - 8, by - 4, b.vx > 0);
+      }
+
+      // 7. Draw Rescue Helicopter above rooftop
+      if (this.copter && this.copter.active) {
+        const roofY = Math.round(232 - (building.totalFloors - cameraFloor) * FLOOR_H);
+        const cx = Math.round(this.copter.x);
+        const cy = Math.round(roofY - this.copter.yOffset - this.copter.ascendY);
+        const flip = this.copter.dir > 0;
+
+        // Spinning Rotor Blade
+        const rLen = Math.floor(this.copter.rotorFrame) % 2 === 0 ? 18 : 10;
+        ctx.fillStyle = '#00C828';
+        ctx.fillRect(cx - rLen, cy - 1, rLen * 2, 2);
+
+        drawSpriteGrid(ctx, SPR_COPTER_BODY, PAL_COPTER, cx - 13, cy, flip);
+
+        // If carrying climber, draw climber hanging from the green skid!
+        if (this.copter.carrying) {
+          climber.visualX = cx;
+          climber.bodyFloor = building.totalFloors + (this.copter.ascendY + 12) / FLOOR_H;
+          climber.draw(ctx, cameraFloor, tick);
+        }
+      }
+
+      // 8. Draw Score Popups
+      for (const pp of this.popups) {
+        drawPixelText(ctx, pp.text, pp.x, pp.y, pp.color, 1, 'center');
+      }
+    }
+
+    drawBalloonSprite(ctx, x, y) {
+      // String
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x, y + 12, 1, 14);
+      // Iconic bright magenta-pink pixel balloon (from IMG_7636!)
+      ctx.fillStyle = '#F020A8';
+      ctx.fillRect(x - 6, y - 4, 13, 12);
+      ctx.fillRect(x - 4, y - 6, 9, 16);
+      ctx.fillRect(x - 7, y - 2, 15, 8);
+      ctx.fillRect(x - 2, y + 10, 5, 2);
+      // Glossy white highlight
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x - 4, y - 3, 2, 4);
+      ctx.fillRect(x - 2, y - 4, 2, 2);
+    }
+  }
+
+  /* ==========================================================================
+     8. MAIN GAME ENGINE & 1980 ARCADE RENDERER
+     ========================================================================== */
+  class CrazyClimberGame {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.ctx.imageSmoothingEnabled = false;
+
+      this.sound = new ArcadeSound();
+      this.climber = new Climber(this.sound);
+      this.obstacles = new ObstacleManager(this.sound);
+
+      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'FALL_WAIT' | 'STAGE_CLEAR' | 'GAME_OVER'
+      this.score = 0;
+      this.highScore = this.loadHighScore();
+      this.lives = 3;
+      this.stage = 1;
+      this.bonusRate = 10000;
+      this.cameraFloor = 0;
+      this.tick = 0;
+      this.stateTimer = 0;
+      this.clearBonusRemaining = 0;
+      this.howtoFromPause = false;
+
+      this.building = new Building(1);
+      this.obstacles.initForBuilding(this.building);
+
+      // Input state (multi-touch + keyboard unified)
+      this.input = {
+        leftHand: false,
+        rightHand: false,
+        leftJustPressed: false,
+        rightJustPressed: false,
+        moveLeftJust: false,
+        moveRightJust: false
+      };
+
+      // Cache UI elements
+      this.ui = {
+        titleOverlay: document.getElementById('title-overlay'),
+        howtoOverlay: document.getElementById('howto-overlay'),
+        pauseOverlay: document.getElementById('pause-overlay'),
+        gameoverOverlay: document.getElementById('gameover-overlay'),
+        titleHiScore: document.getElementById('title-hiscore-val'),
+        goStage: document.getElementById('go-stage'),
+        goScore: document.getElementById('go-score'),
+        goHiScore: document.getElementById('go-hiscore'),
+        balanceDot: document.getElementById('balance-dot'),
+        ledL: document.getElementById('led-l'),
+        ledR: document.getElementById('led-r'),
+        btnLeftHand: document.getElementById('btn-left-hand'),
+        btnRightHand: document.getElementById('btn-right-hand'),
+        btnMoveLeft: document.getElementById('btn-move-left'),
+        btnMoveRight: document.getElementById('btn-move-right'),
+        btnSound: document.getElementById('btn-sound'),
+        btnCrt: document.getElementById('btn-crt'),
+        scanlines: document.getElementById('scanlines')
+      };
+
+      this.updateTitleHighScore();
+      this.bindControls();
+      this.resizeCanvas();
+      window.addEventListener('resize', () => this.resizeCanvas());
+      window.addEventListener('orientationchange', () => setTimeout(() => this.resizeCanvas(), 120));
+
+      // Start 60FPS loop
+      this.lastTime = performance.now();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    loadHighScore() {
+      try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY_HISCORE), 10);
+        return isNaN(saved) ? 20000 : Math.max(20000, saved);
+      } catch (e) {
+        return 20000;
+      }
+    }
+
+    saveHighScore() {
+      if (this.score > this.highScore) {
+        this.highScore = this.score;
+        try {
+          localStorage.setItem(STORAGE_KEY_HISCORE, String(this.highScore));
+        } catch (e) {}
+      }
+      this.updateTitleHighScore();
+    }
+
+    updateTitleHighScore() {
+      this.ui.titleHiScore.textContent = String(this.highScore).padStart(6, '0');
+    }
+
+    resizeCanvas() {
+      const stageArea = document.getElementById('stage-area');
+      const rect = stageArea.getBoundingClientRect();
+      const availW = Math.max(160, rect.width - 12);
+      const availH = Math.max(180, rect.height - 12);
+
+      // Maintain exact 224:256 (7:8) arcade aspect ratio!
+      const aspect = SCREEN_W / SCREEN_H;
+      let drawW = availW;
+      let drawH = drawW / aspect;
+      if (drawH > availH) {
+        drawH = availH;
+        drawW = drawH * aspect;
+      }
+
+      this.canvas.style.width = `${Math.floor(drawW)}px`;
+      this.canvas.style.height = `${Math.floor(drawH)}px`;
+    }
+
+    /* ------------------------------------------------------------------------
+       GAME FLOW TRANSITIONS
+       ------------------------------------------------------------------------ */
+    startNewGame() {
+      this.sound.init();
+      this.score = 0;
+      this.lives = 3;
+      this.stage = 1;
+      this.hideAllOverlays();
+      this.loadStage(1);
+      this.sound.sfxStartJingle();
+      this.sound.startBGM('PLAY');
+      this.state = 'PLAYING';
+    }
+
+    continueGame() {
+      this.sound.init();
+      this.score = 0; // Classic arcade continue resets score, keeps stage!
+      this.lives = 3;
+      this.hideAllOverlays();
+      this.loadStage(this.stage);
+      this.sound.sfxStartJingle();
+      this.sound.startBGM('PLAY');
+      this.state = 'PLAYING';
+    }
+
+    loadStage(stageNum) {
+      this.stage = stageNum;
+      this.building = new Building(stageNum);
+      this.obstacles.initForBuilding(this.building);
+      this.bonusRate = 10000 + (stageNum - 1) * 5000;
+      this.climber.reset(1, 2);
+      this.cameraFloor = 0;
+      this.clearInputs();
+    }
+
+    returnToTitle() {
+      this.sound.init();
+      this.saveHighScore();
+      this.state = 'TITLE';
+      this.clearInputs();
+      this.hideAllOverlays();
+      this.ui.titleOverlay.classList.remove('hidden');
+      this.building = new Building(1);
+      this.climber.reset(4, 2);
+      this.cameraFloor = 0;
+      this.sound.startBGM('TITLE');
+    }
+
+    togglePause() {
+      if (this.state === 'PLAYING') {
+        this.state = 'PAUSED';
+        this.sound.stopBGM();
+        this.clearInputs();
+        this.ui.pauseOverlay.classList.remove('hidden');
+      } else if (this.state === 'PAUSED') {
+        this.state = 'PLAYING';
+        this.ui.pauseOverlay.classList.add('hidden');
+        this.sound.startBGM('PLAY');
+      }
+    }
+
+    openHowTo(fromPause = false) {
+      this.howtoFromPause = fromPause;
+      this.ui.titleOverlay.classList.add('hidden');
+      this.ui.pauseOverlay.classList.add('hidden');
+      this.ui.howtoOverlay.classList.remove('hidden');
+    }
+
+    closeHowTo() {
+      this.ui.howtoOverlay.classList.add('hidden');
+      if (this.howtoFromPause && this.state === 'PAUSED') {
+        this.ui.pauseOverlay.classList.remove('hidden');
+      } else {
+        this.ui.titleOverlay.classList.remove('hidden');
+      }
+    }
+
+    hideAllOverlays() {
+      this.ui.titleOverlay.classList.add('hidden');
+      this.ui.howtoOverlay.classList.add('hidden');
+      this.ui.pauseOverlay.classList.add('hidden');
+      this.ui.gameoverOverlay.classList.add('hidden');
+    }
+
+    clearInputs() {
+      this.input.leftHand = false;
+      this.input.rightHand = false;
+      this.input.leftJustPressed = false;
+      this.input.rightJustPressed = false;
+      this.input.moveLeftJust = false;
+      this.input.moveRightJust = false;
+      this.ui.btnLeftHand.classList.remove('pressed');
+      this.ui.btnRightHand.classList.remove('pressed');
+      this.ui.btnMoveLeft.classList.remove('pressed');
+      this.ui.btnMoveRight.classList.remove('pressed');
+    }
+
+    addScore(pts) {
+      this.score += pts;
+      if (this.score > this.highScore) {
+        this.highScore = this.score;
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       MULTI-TOUCH & KEYBOARD INPUT BINDING (ZERO-LATENCY iOS/PC SUPPORT)
+       ------------------------------------------------------------------------ */
+    bindControls() {
+      // UI Buttons
+      document.getElementById('btn-start-game').addEventListener('click', () => this.startNewGame());
+      document.getElementById('btn-open-howto').addEventListener('click', () => { this.sound.init(); this.openHowTo(false); });
+      document.getElementById('btn-close-howto').addEventListener('click', () => this.closeHowTo());
+      document.getElementById('btn-to-title').addEventListener('click', () => this.returnToTitle());
+      document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
+      document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
+      document.getElementById('btn-pause-howto').addEventListener('click', () => this.openHowTo(true));
+      document.getElementById('btn-pause-title').addEventListener('click', () => this.returnToTitle());
+      document.getElementById('btn-continue').addEventListener('click', () => this.continueGame());
+      document.getElementById('btn-go-title').addEventListener('click', () => this.returnToTitle());
+
+      this.ui.btnSound.addEventListener('click', () => {
+        this.sound.init();
+        const next = !this.sound.enabled;
+        this.sound.setEnabled(next);
+        this.ui.btnSound.textContent = next ? '🔊 ON' : '🔇 OFF';
+        this.ui.btnSound.classList.toggle('btn-active', next);
+      });
+
+      this.ui.btnCrt.addEventListener('click', () => {
+        const off = this.ui.scanlines.classList.toggle('off');
+        this.ui.btnCrt.classList.toggle('btn-active', !off);
+      });
+
+      // --- INDEPENDENT MULTI-TOUCH HAND BUTTONS (WITH HORIZONTAL SWIPE SIDESTEP!) ---
+      const bindHandButton = (el, side) => {
+        const activeTouches = new Map(); // touchId -> { startX, swiped }
+
+        const setDown = (isNew) => {
+          this.sound.init();
+          if (side === 'L') {
+            if (isNew && !this.input.leftHand) this.input.leftJustPressed = true;
+            this.input.leftHand = true;
+          } else {
+            if (isNew && !this.input.rightHand) this.input.rightJustPressed = true;
+            this.input.rightHand = true;
+          }
+          el.classList.add('pressed');
+        };
+
+        const setUp = () => {
+          if (side === 'L') this.input.leftHand = false;
+          else this.input.rightHand = false;
+          el.classList.remove('pressed');
+        };
+
+        // Touch Events (True Multi-Touch!)
+        el.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            activeTouches.set(t.identifier, { startX: t.clientX, swiped: false });
+          }
+          setDown(true);
+        }, { passive: false });
+
+        el.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            const info = activeTouches.get(t.identifier);
+            if (!info || info.swiped) continue;
+            const dx = t.clientX - info.startX;
+            if (Math.abs(dx) > 26) {
+              info.swiped = true;
+              info.startX = t.clientX;
+              if (dx < 0) this.input.moveLeftJust = true;
+              else this.input.moveRightJust = true;
+              // Allow another swipe after lifting or moving further
+              setTimeout(() => { if (activeTouches.has(t.identifier)) activeTouches.get(t.identifier).swiped = false; }, 190);
+            }
+          }
+        }, { passive: false });
+
+        const onTouchEnd = (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            activeTouches.delete(t.identifier);
+          }
+          if (activeTouches.size === 0) {
+            setUp();
+          }
+        };
+
+        el.addEventListener('touchend', onTouchEnd, { passive: false });
+        el.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+        // Mouse Events (for PC clicking)
+        el.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          setDown(true);
+        });
+        window.addEventListener('mouseup', () => {
+          if (activeTouches.size === 0) setUp();
+        });
+        el.addEventListener('mouseleave', () => {
+          if (activeTouches.size === 0) setUp();
+        });
+      };
+
+      bindHandButton(this.ui.btnLeftHand, 'L');
+      bindHandButton(this.ui.btnRightHand, 'R');
+
+      // --- SIDESTEP BUTTONS (◀ / ▶) ---
+      const bindStepButton = (el, dir) => {
+        const trigger = (e) => {
+          e.preventDefault();
+          this.sound.init();
+          el.classList.add('pressed');
+          if (dir < 0) this.input.moveLeftJust = true;
+          else this.input.moveRightJust = true;
+        };
+        const release = (e) => {
+          if (e) e.preventDefault();
+          el.classList.remove('pressed');
+        };
+
+        el.addEventListener('touchstart', trigger, { passive: false });
+        el.addEventListener('touchend', release, { passive: false });
+        el.addEventListener('touchcancel', release, { passive: false });
+        el.addEventListener('mousedown', trigger);
+        el.addEventListener('mouseup', release);
+        el.addEventListener('mouseleave', release);
+      };
+
+      bindStepButton(this.ui.btnMoveLeft, -1);
+      bindStepButton(this.ui.btnMoveRight, 1);
+
+      // --- PC KEYBOARD CONTROLS ---
+      // A / ArrowLeft = Left Hand, D / ArrowRight = Right Hand
+      // Q / Z = Sidestep Left, E / C = Sidestep Right, P / Escape = Pause
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        this.sound.init();
+
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+            this.togglePause();
+          }
+          return;
+        }
+
+        if (this.state === 'TITLE' && (e.code === 'Enter' || e.code === 'Space')) {
+          this.startNewGame();
+          return;
+        }
+
+        if (e.repeat) return;
+
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          if (!this.input.leftHand) this.input.leftJustPressed = true;
+          this.input.leftHand = true;
+          this.ui.btnLeftHand.classList.add('pressed');
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          if (!this.input.rightHand) this.input.rightJustPressed = true;
+          this.input.rightHand = true;
+          this.ui.btnRightHand.classList.add('pressed');
+        } else if (e.code === 'KeyQ' || e.code === 'KeyZ') {
+          this.input.moveLeftJust = true;
+          this.ui.btnMoveLeft.classList.add('pressed');
+        } else if (e.code === 'KeyE' || e.code === 'KeyC') {
+          this.input.moveRightJust = true;
+          this.ui.btnMoveRight.classList.add('pressed');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          this.input.leftHand = false;
+          this.ui.btnLeftHand.classList.remove('pressed');
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          this.input.rightHand = false;
+          this.ui.btnRightHand.classList.remove('pressed');
+        } else if (e.code === 'KeyQ' || e.code === 'KeyZ') {
+          this.ui.btnMoveLeft.classList.remove('pressed');
+        } else if (e.code === 'KeyE' || e.code === 'KeyC') {
+          this.ui.btnMoveRight.classList.remove('pressed');
+        }
+      });
+
+      // Ensure stuck keys/touches clear if window loses focus
+      window.addEventListener('blur', () => this.clearInputs());
+    }
+
+    /* ------------------------------------------------------------------------
+       FIXED-TIMESTEP 60FPS UPDATE LOOP
+       ------------------------------------------------------------------------ */
+    loop(now) {
+      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      this.lastTime = now;
+      this.tick++;
+
+      this.update(dt);
+      this.render();
+      this.updateIndicators();
+
+      // Clear one-shot edge-triggered inputs after frame update
+      this.input.leftJustPressed = false;
+      this.input.rightJustPressed = false;
+      this.input.moveLeftJust = false;
+      this.input.moveRightJust = false;
+
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    update(dt) {
+      if (this.state === 'TITLE') {
+        // Gentle background demo scroll on title screen
+        this.cameraFloor = (this.cameraFloor + dt * 0.8) % Math.max(1, this.building.totalFloors - 14);
+        return;
+      }
+
+      if (this.state === 'PAUSED' || this.state === 'GAME_OVER') {
+        return;
+      }
+
+      if (this.state === 'PLAYING') {
+        // Bonus Rate ticks down slowly like original arcade!
+        if (this.bonusRate > 0) {
+          this.bonusRate = Math.max(0, this.bonusRate - dt * 115);
+        }
+
+        // Update Building Windows
+        this.building.update(dt, this.climber.bodyFloor, this.stage, this.sound);
+
+        // Update Climber Dual-Hand Physics
+        this.climber.update(
+          dt,
+          this.input,
+          this.building,
+          (floorsGained, fromBalloon) => {
+            if (!fromBalloon) {
+              this.addScore(floorsGained * this.building.palette.stepPoint);
+            }
+          },
+          () => {
+            // Trigger Fall Wait Sequence
+            this.climber.fallY = this.climber.getWorldY(this.climber.bodyFloor, this.cameraFloor);
+            this.state = 'FALL_WAIT';
+            this.stateTimer = 1.65;
+            this.sound.stopBGM();
+          }
+        );
+
+        // Smooth Vertical Camera Tracking (keeps climber around lower-middle screen)
+        const desiredCam = Math.max(0, Math.min(this.building.totalFloors - 9, this.climber.bodyFloor - 4.5));
+        this.cameraFloor += (desiredCam - this.cameraFloor) * Math.min(1, dt * 6);
+
+        // Update Obstacles, Enemies, Balloon, & Rooftop Helicopter
+        this.obstacles.update(
+          dt,
+          this.building,
+          this.climber,
+          this.cameraFloor,
+          this.stage,
+          (severity) => this.climber.hitByObstacle(severity, this.building, () => {
+            this.climber.fallY = this.climber.getWorldY(this.climber.bodyFloor, this.cameraFloor);
+            this.state = 'FALL_WAIT';
+            this.stateTimer = 1.65;
+            this.sound.stopBGM();
+          }),
+          (pts) => this.addScore(pts),
+          () => {
+            // Grabbed Rescue Helicopter -> STAGE CLEAR!
+            this.state = 'STAGE_CLEAR';
+            this.stateTimer = 3.6;
+            this.clearBonusRemaining = Math.floor(this.bonusRate / 100) * 100;
+            this.sound.stopBGM();
+            this.sound.sfxStageClear();
+          }
+        );
+      } else if (this.state === 'FALL_WAIT') {
+        // Animate falling climber off bottom of screen
+        this.climber.update(dt, this.input, this.building, () => {}, () => {});
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) {
+          this.lives--;
+          if (this.lives <= 0) {
+            // GAME OVER!
+            this.saveHighScore();
+            this.state = 'GAME_OVER';
+            this.sound.sfxGameOver();
+            this.ui.goStage.textContent = String(this.stage);
+            this.ui.goScore.textContent = String(this.score).padStart(6, '0');
+            this.ui.goHiScore.textContent = String(this.highScore).padStart(6, '0');
+            this.ui.gameoverOverlay.classList.remove('hidden');
+          } else {
+            // Respawn safely a couple floors below fall height
+            const respawnFloor = Math.max(1, Math.min(this.building.totalFloors - 2, Math.floor(this.climber.baseFloor) - 2));
+            const safeCol = this.climber.findNearestValidCol(this.building, respawnFloor, this.climber.col);
+            // Force respawn window open!
+            const rw = this.building.getWindow(respawnFloor, safeCol);
+            if (rw) { rw.state = 0; rw.timer = 0; }
+            this.climber.reset(respawnFloor, safeCol);
+            this.obstacles.projectiles = []; // Clear projectiles so respawn is fair
+            this.state = 'PLAYING';
+            this.sound.startBGM('PLAY');
+          }
+        }
+      } else if (this.state === 'STAGE_CLEAR') {
+        // Helicopter ascends & tally bonus rate into score!
+        this.obstacles.update(dt, this.building, this.climber, this.cameraFloor, this.stage, () => false, () => {}, () => {});
+        if (this.clearBonusRemaining > 0) {
+          const chunk = Math.min(this.clearBonusRemaining, Math.ceil(dt * 4500 / 100) * 100);
+          this.clearBonusRemaining -= chunk;
+          this.addScore(chunk);
+          if (this.tick % 4 === 0) this.sound.tone(880, 0.03, 'square', 0.04);
+        }
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0 && this.clearBonusRemaining <= 0) {
+          this.saveHighScore();
+          this.loadStage(this.stage + 1);
+          this.state = 'PLAYING';
+          this.sound.sfxStartJingle();
+          this.sound.startBGM('PLAY');
+        }
+      }
+    }
+
+    updateIndicators() {
+      // Update top-bar Balance LED dot
+      const pct = 50 + Math.max(-1, Math.min(1, this.climber.balance)) * 42;
+      this.ui.balanceDot.style.left = `${pct}%`;
+      if (this.climber.slipping || Math.abs(this.climber.balance) > 0.72) {
+        this.ui.balanceDot.style.backgroundColor = '#ff3838';
+      } else if (Math.abs(this.climber.balance) > 0.4) {
+        this.ui.balanceDot.style.backgroundColor = '#ffd028';
+      } else {
+        this.ui.balanceDot.style.backgroundColor = '#22d64b';
+      }
+
+      // Update Center Deck Grip LEDs
+      this.ui.ledL.className = 'grip-led';
+      this.ui.ledR.className = 'grip-led';
+      if (this.climber.slipping && this.climber.looseHand === 'L') {
+        this.ui.ledL.classList.add('warn');
+      } else if (this.input.leftHand) {
+        this.ui.ledL.classList.add('on-l');
+      }
+      if (this.climber.slipping && this.climber.looseHand === 'R') {
+        this.ui.ledR.classList.add('warn');
+      } else if (this.input.rightHand) {
+        this.ui.ledR.classList.add('on-r');
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       AUTHENTIC 1980 ARCADE SCREEN RENDERER (224 x 256)
+       ------------------------------------------------------------------------ */
+    render() {
+      const ctx = this.ctx;
+      const pal = this.building.palette;
+
+      // 1. SKY BACKGROUND
+      ctx.fillStyle = pal.sky;
+      ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+      // Subtle distant clouds & lower-altitude retro cityscape skyline
+      this.drawBackgroundScenery(ctx);
+
+      // 2. RIGHT-SIDE CLASSIC BLUE/BLACK ARCADE BORDER FADE (from screenshots!)
+      this.drawArcadeBorders(ctx);
+
+      // 3. THE SKYSCRAPER BUILDING & WINDOWS
+      this.drawBuilding(ctx);
+
+      // 4. OBSTACLES & CLIMBER
+      if (this.state !== 'TITLE') {
+        // Draw residents/signs/Kong behind climber
+        this.obstacles.draw(ctx, this.building, this.climber, this.cameraFloor, this.tick);
+        if (this.climber.mode !== 'COPTER') {
+          this.climber.draw(ctx, this.cameraFloor, this.tick);
+        }
+      }
+
+      // 5. LEFT ARCADE HUD (Exact layout from attached 1980 screenshots!)
+      this.drawArcadeHUD(ctx);
+
+      // 6. STAGE CLEAR / ROOFTOP PROMPTS
+      if (this.state === 'PLAYING' && this.climber.baseFloor >= this.building.totalFloors) {
+        if (Math.floor(this.tick / 14) % 2 === 0) {
+          drawPixelText(ctx, 'GRAB COPTER!', BLDG_X + BLDG_W / 2, 22, '#FF2020', 1, 'center');
+        }
+      }
+
+      if (this.state === 'STAGE_CLEAR') {
+        ctx.fillStyle = 'rgba(0, 0, 20, 0.72)';
+        ctx.fillRect(BLDG_X + 6, 98, BLDG_W - 12, 46);
+        ctx.strokeStyle = '#FFE020';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(BLDG_X + 7, 99, BLDG_W - 14, 44);
+        drawPixelText(ctx, `STAGE ${this.stage} CLEAR!`, BLDG_X + BLDG_W / 2, 107, '#FFE020', 1, 'center');
+        drawPixelText(ctx, `BONUS ${String(this.clearBonusRemaining).padStart(5, '0')}`, BLDG_X + BLDG_W / 2, 121, '#7CFF88', 1, 'center');
+        drawPixelText(ctx, 'NEXT BUILDING...', BLDG_X + BLDG_W / 2, 133, '#5CE6FF', 1, 'center');
+      }
+    }
+
+    drawBackgroundScenery(ctx) {
+      // Distant pixelated city skyline visible near ground floors (floors 0..10)
+      if (this.cameraFloor < 12) {
+        const horizonY = Math.round(234 + this.cameraFloor * 9);
+        if (horizonY < SCREEN_H + 30) {
+          ctx.fillStyle = '#74B8C8';
+          const bldgs = [
+            [12, 26, 14], [30, 42, 16], [48, 22, 14],
+            [205, 34, 15], [190, 24, 16]
+          ];
+          for (const [bx, bh, bw] of bldgs) {
+            ctx.fillRect(bx, horizonY - bh, bw, bh + 40);
+          }
+          // Ground street strip
+          ctx.fillStyle = '#485060';
+          ctx.fillRect(0, horizonY, SCREEN_W, SCREEN_H - horizonY + 10);
+        }
+      }
+
+      // Soft retro pixel clouds high in the sky
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      const cloudOffset = Math.floor(this.cameraFloor * 4);
+      const clouds = [
+        [20, 90], [185, 50], [16, 190], [202, 165]
+      ];
+      for (const [cx, cy] of clouds) {
+        const y = (cy + cloudOffset) % (SCREEN_H + 40) - 20;
+        ctx.fillRect(cx, y, 16, 4);
+        ctx.fillRect(cx + 3, y - 3, 10, 3);
+      }
+    }
+
+    drawArcadeBorders(ctx) {
+      // Right-hand blue/black dithered edge border just like 1980 arcade screenshots!
+      const rx = SCREEN_W - 10;
+      ctx.fillStyle = '#000018';
+      ctx.fillRect(rx + 6, 0, 4, SCREEN_H);
+      ctx.fillStyle = '#0820D8';
+      ctx.fillRect(rx + 3, 0, 3, SCREEN_H);
+      for (let y = 0; y < SCREEN_H; y += 2) {
+        ctx.fillStyle = (y % 4 === 0) ? '#1E50F8' : '#58B0F0';
+        ctx.fillRect(rx + (y % 4 === 0 ? 1 : 2), y, 2, 2);
+      }
+
+      // Far-left vertical building progress gauge (matches screenshots!)
+      const pal = this.building.palette;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, 8, SCREEN_H);
+      ctx.fillStyle = pal.pillar;
+      ctx.fillRect(1, 4, 6, SCREEN_H - 8);
+      // Mini floor ticks along progress bar
+      ctx.fillStyle = '#F8E8A8';
+      for (let y = 8; y < SCREEN_H - 8; y += 6) {
+        ctx.fillRect(2, y, 4, 2);
+      }
+      // Player altitude indicator blip on progress bar
+      const ratio = Math.max(0, Math.min(1, this.climber.bodyFloor / this.building.totalFloors));
+      const markerY = Math.round((SCREEN_H - 14) - ratio * (SCREEN_H - 22));
+      ctx.fillStyle = (Math.floor(this.tick / 6) % 2 === 0) ? '#00FF30' : '#FFE020';
+      ctx.fillRect(1, markerY - 2, 6, 5);
+    }
+
+    drawBuilding(ctx) {
+      const pal = this.building.palette;
+      const minF = Math.max(0, Math.floor(this.cameraFloor) - 2);
+      const maxF = Math.min(this.building.totalFloors, Math.ceil(this.cameraFloor) + 17);
+
+      // Draw each visible floor
+      for (let f = minF; f <= maxF; f++) {
+        const yBottom = Math.round(232 - (f - this.cameraFloor) * FLOOR_H);
+        const yTop = yBottom - FLOOR_H;
+
+        if (f === this.building.totalFloors) {
+          // ROOFTOP PARAPET CAP (black trim line like IMG_7637!)
+          for (let c = 0; c < NUM_COLS; c++) {
+            if (!this.building.hasWindow(f - 1, c)) continue;
+            const cx = BLDG_X + c * COL_W;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(cx, yBottom - 4, COL_W + PILLAR_W, 4);
+            ctx.fillStyle = pal.wall;
+            ctx.fillRect(cx, yBottom, COL_W + PILLAR_W, 2);
+          }
+          continue;
+        }
+
+        for (let c = 0; c < NUM_COLS; c++) {
+          const w = this.building.getWindow(f, c);
+          if (!w) continue;
+
+          const colX = BLDG_X + c * COL_W;
+          const winX = colX + PILLAR_W;
+          const winY = yTop + 4;
+          const winH = FLOOR_H - 5;
+
+          // Concrete wall slab behind window
+          ctx.fillStyle = pal.wall;
+          ctx.fillRect(colX, yTop, COL_W + PILLAR_W, FLOOR_H);
+
+          // Left vertical pillar
+          ctx.fillStyle = pal.pillar;
+          ctx.fillRect(colX, yTop, PILLAR_W, FLOOR_H);
+          ctx.fillStyle = pal.pillarHi;
+          ctx.fillRect(colX + 1, yTop, 1, FLOOR_H);
+
+          // Right edge pillar (on last column or right beside a cutout!)
+          if (c === NUM_COLS - 1 || !this.building.hasWindow(f, c + 1)) {
+            ctx.fillStyle = pal.pillar;
+            ctx.fillRect(colX + COL_W, yTop, PILLAR_W, FLOOR_H);
+            ctx.fillStyle = pal.pillarHi;
+            ctx.fillRect(colX + COL_W + 1, yTop, 1, FLOOR_H);
+          }
+
+          // Window opening (classic pitch-black arcade interior)
+          ctx.fillStyle = '#080808';
+          ctx.fillRect(winX, winY, WIN_W, winH);
+
+          // Window Glass Animation (0=Open, 1=25%, 2=50%, 3=Closed, 4=Opening)
+          let glassH = 0;
+          if (w.state === 1) glassH = 3;
+          else if (w.state === 2) glassH = 6;
+          else if (w.state === 3) glassH = winH;
+          else if (w.state === 4) glassH = 4;
+
+          if (glassH > 0) {
+            ctx.fillStyle = pal.glass;
+            ctx.fillRect(winX + 1, winY + 1, WIN_W - 2, Math.max(1, glassH - 1));
+            // Classic diagonal window glare marks (//) when half/fully closed!
+            if (glassH >= 6) {
+              ctx.fillStyle = pal.glassLine;
+              ctx.fillRect(winX + 5, winY + 5, 2, 1);
+              ctx.fillRect(winX + 7, winY + 3, 2, 1);
+              ctx.fillRect(winX + 11, winY + 6, 2, 1);
+              ctx.fillRect(winX + 13, winY + 4, 2, 1);
+            }
+            // Window sash bottom bar
+            ctx.fillStyle = pal.sill;
+            ctx.fillRect(winX, winY + glassH - 1, WIN_W, 1);
+          }
+
+          // Window sill highlight (grip edge!)
+          ctx.fillStyle = pal.sill;
+          ctx.fillRect(winX, yBottom - 1, WIN_W, 1);
+        }
+      }
+    }
+
+    drawArcadeHUD(ctx) {
+      const pal = this.building.palette;
+      const textCol = pal.text;
+
+      // Exact Left-Column Layout from attached 1980 Crazy Climber screenshots!
+      drawPixelText(ctx, 'HIGH', HUD_X, 6, textCol, 1);
+      drawPixelText(ctx, 'SCORE', HUD_X, 14, textCol, 1);
+      drawPixelText(ctx, String(this.highScore).padStart(6, '0'), HUD_X, 22, textCol, 1);
+
+      drawPixelText(ctx, 'SCORE1', HUD_X, 42, textCol, 1);
+      drawPixelText(ctx, String(this.score).padStart(6, '0'), HUD_X, 50, textCol, 1);
+
+      drawPixelText(ctx, 'STAGE', HUD_X, 74, textCol, 1);
+      drawPixelText(ctx, String(this.stage).padStart(2, '0'), HUD_X + 34, 74, textCol, 1);
+
+      drawPixelText(ctx, 'STEP', HUD_X, 126, textCol, 1);
+      drawPixelText(ctx, 'POINT', HUD_X, 134, textCol, 1);
+      drawPixelText(ctx, String(pal.stepPoint), HUD_X + 8, 143, textCol, 1);
+
+      drawPixelText(ctx, 'BONUS', HUD_X, 166, textCol, 1);
+      drawPixelText(ctx, 'RATE', HUD_X, 174, textCol, 1);
+      const dispBonus = Math.floor(this.bonusRate / 100) * 100;
+      drawPixelText(ctx, String(dispBonus).padStart(5, '0'), HUD_X, 183, textCol, 1);
+
+      // Floor Altitude Indicator
+      const flr = Math.min(this.building.totalFloors, Math.floor(this.climber.bodyFloor));
+      drawPixelText(ctx, `${flr}/${this.building.totalFloors}F`, HUD_X, 210, textCol, 1);
+
+      // Bottom-Left Remaining Lives (Tiny green climbers!)
+      const iconsToShow = Math.max(0, Math.min(6, this.lives));
+      for (let i = 0; i < iconsToShow; i++) {
+        drawSpriteGrid(ctx, SPR_LIFE, PAL_LIFE, HUD_X + i * 8, 244);
+      }
+
+      // Bottom-Right Stage Bonsai/Flower Stack (from arcade screenshots!)
+      const flowerCount = Math.min(5, this.stage);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(SCREEN_W - 14, SCREEN_H - flowerCount * 10 - 3, 12, flowerCount * 10 + 3);
+      for (let i = 0; i < flowerCount; i++) {
+        const icon = STAGE_ICONS[i % STAGE_ICONS.length];
+        drawSpriteGrid(ctx, icon, PAL_STAGE_ICON, SCREEN_W - 13, SCREEN_H - (i + 1) * 10);
+      }
+    }
+  }
+
+  /* ==========================================================================
+     9. BOOTSTRAP ON WINDOW LOAD
+     ========================================================================== */
+  window.onload = () => {
+    try {
+      window.__crazyClimberGame = new CrazyClimberGame();
+    } catch (err) {
+      console.error('Failed to initialize Crazy Climber:', err);
+    }
+  };
+})();
+</script>
+</body>
+</html>
